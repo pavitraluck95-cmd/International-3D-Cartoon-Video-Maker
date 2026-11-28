@@ -367,7 +367,8 @@ function App() {
       await refreshSavedVideos();
       setStatus("🎉 30 सेकंड की 9:16 AI Shorts MP4 हिंदी आवाज़ सहित ऐप की Library में सेव हो गई है।");
     } catch (error) {
-      setStatus("AI वीडियो नहीं बन पाई: " + (error.message || "मुफ़्त साझा GPU व्यस्त हो सकता है।"));
+      setStatus("ऑनलाइन AI इंजन उपलब्ध नहीं हुआ। अब फोन के अंदर 3D बागड़बिल्ला–मूषक बैकअप से MP4 बनाने की कोशिश हो रही है…");
+      setShow3d(true);
     } finally {
       setBusy(false);
     }
