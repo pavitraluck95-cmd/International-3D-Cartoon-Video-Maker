@@ -127,10 +127,11 @@ async function requestAgnesVideo(prompt) {
   const model = "agnes-video-2.5-flash";
   const base = process.env.AGNES_BASE_URL || "https://apihub.agnes-ai.com";
   // Agnes shared Flash queue can briefly reject submissions with HTTP 503.
-  // Retry queue-full only, with bounded backoff to avoid flooding the provider.
+  // Wait progressively longer on queue-full only; never retry quota/auth failures.
+  // Four bounded attempts reduce bursts while allowing a busy queue to clear.
   let created, createdText, task;
-  const retryDelaysMs = [20000, 40000];
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const retryDelaysMs = [30000, 60000, 90000];
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
     created = await fetch(base + "/v1/videos", {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
