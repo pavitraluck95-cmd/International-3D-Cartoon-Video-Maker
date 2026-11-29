@@ -220,6 +220,29 @@ function App() {
     setSavedVideos(await readVideoLibrary());
   }
 
+  async function importClipNovaVideo(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!(file.type === "video/mp4" || /\\.mp4$/i.test(file.name))) {
+      setStatus("कृपया ClipNova से डाउनलोड की गई MP4 वीडियो चुनें।");
+      return;
+    }
+    if (!file.size || file.size > 250 * 1024 * 1024) {
+      setStatus("वीडियो खाली है या 250 MB से बड़ी है।");
+      return;
+    }
+    try {
+      setStatus("ClipNova की MP4 ऐप की Library में सेव हो रही है…");
+      const safeName = ("ClipNova-" + file.name).slice(0, 120);
+      await saveVideoToLibrary(file, safeName, 0);
+      await refreshSavedVideos();
+      setStatus("🎉 ClipNova की MP4 ऐप की Library में सेव हो गई। Gallery में भेजने के लिए अपना बटन दबाएँ।");
+    } catch (error) {
+      setStatus("ClipNova MP4 Library में सेव नहीं हुई: " + (error.message || "त्रुटि"));
+    }
+  }
+
 
   async function generateAiVoice() {
     if (audioBusy) return;
@@ -407,6 +430,10 @@ function App() {
           
           
           <button onClick={createWholeCartoon} disabled={busy}>{busy ? "AI काम कर रहा है…" : "🎬 मेरी आज की 3D वीडियो तैयार करो"}</button>
+          <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 10, padding: "12px 18px", borderRadius: 12, fontWeight: 800, color: "#fff", background: "#7c3aed", textDecoration: "none" }}>🎭 ClipNova में AI कार्टून बनाएँ ↗</a>
+          <input id="clipnova-mp4-import" type="file" accept="video/mp4,.mp4" onChange={importClipNovaVideo} style={{ display: "none" }} />
+          <button type="button" onClick={() => document.getElementById("clipnova-mp4-import")?.click()} style={{ marginTop: 8 }}>📥 ClipNova की MP4 ऐप की Library में लाएँ</button>
+          <p className="editor-note">ClipNova में वीडियो बनाकर MP4 डाउनलोड करें, फिर यहाँ आयात करें। यह आयात सुविधा है—सीधा ClipNova API कनेक्शन नहीं।</p>
           <a href="https://reccloud.com/" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 10, padding: "12px 18px", borderRadius: 12, fontWeight: 800, color: "#fff", background: "#2563eb", textDecoration: "none" }}>🌐 RecCloud AI वीडियो विकल्प ↗</a>
           <p className="editor-note" style={{ marginTop: 8 }}>RecCloud बाहरी सेवा है। वहाँ वीडियो बनाना आपके RecCloud खाते/उपलब्ध क्रेडिट पर निर्भर है; यह ऐप की Library में अपने-आप MP4 नहीं भेजेगा।</p>
         </div>
