@@ -121,6 +121,56 @@ async function requestLtx25Fallback(prompt) {
 }
 
 // Optional authenticated Agnes Video 2.5 Flash engine. The key is server-only.
+// Optional CogVideoX-Flash engine. API key stays on the server; never ship it in the APK.
+async function requestCogVideoXVideo(prompt) {
+  const apiKey = process.env.BIGMODEL_API_KEY;
+  if (!apiKey) throw new Error("BigModel API key is not configured on the server.");
+  const base = "https://open.bigmodel.cn/api/paas/v4";
+  const created = await fetch(base + "/videos/generations", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "cogvideox-flash",
+      prompt,
+      size: "720x1280",
+      fps: 30
+    }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const createdText = await created.text();
+  let task;
+  try { task = JSON.parse(createdText); } catch { throw new Error("BigModel returned an invalid task response (HTTP " + created.status + ")."); }
+  if (!created.ok) {
+    const detail = String(task.message || task.error?.message || task.error || createdText);
+    throw new Error("BigModel video submission failed (HTTP " + created.status + "): " + detail.slice(0, 220));
+  }
+  const taskId = task.id;
+  if (!taskId) throw new Error("BigModel did not return a video task ID.");
+  const deadline = Date.now() + 10 * 60 * 1000;
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 15000));
+    const polled = await fetch(base + "/async-result/" + encodeURIComponent(taskId), {
+      headers: { "Authorization": "Bearer " + apiKey, "Accept": "application/json" },
+      signal: AbortSignal.timeout(30000)
+    });
+    const pollText = await polled.text();
+    let state;
+    try { state = JSON.parse(pollText); } catch { throw new Error("BigModel returned an invalid task status (HTTP " + polled.status + ")."); }
+    if (!polled.ok) throw new Error("BigModel status request failed (HTTP " + polled.status + "): " + String(state.message || "").slice(0, 180));
+    if (state.task_status === "FAIL") throw new Error("BigModel video generation failed: " + String(state.error || state.message || "unknown error").slice(0, 220));
+    if (state.task_status === "SUCCESS") {
+      const videoUrl = state.video_result?.[0]?.url || state.video_url || state.url;
+      if (!videoUrl) throw new Error("BigModel completed the task without a video URL.");
+      const parsed = new URL(videoUrl);
+      if (parsed.protocol !== "https:" || !(parsed.hostname === "bigmodel.cn" || parsed.hostname.endsWith(".bigmodel.cn") || parsed.hostname === "chatglm.cn" || parsed.hostname.endsWith(".chatglm.cn"))) {
+        throw new Error("BigModel returned an unexpected video host.");
+      }
+      return { videoUrl: parsed.href, durationSeconds: Number(state.video_result?.[0]?.duration || state.duration || 6) };
+    }
+  }
+  throw new Error("BigModel video generation timed out while waiting for the task.");
+}
+
 async function requestAgnesVideo(prompt) {
   const apiKey = process.env.AGNES_API_KEY;
   if (!apiKey) throw new Error("Agnes API key is not configured on the server.");
@@ -184,7 +234,7 @@ async function requestAgnesVideo(prompt) {
 }
 
 function isAllowedAiVideoHost(hostname) {
-  return hostname === "platform-outputs.agnes-ai.space" || hostname.endsWith(".hf.space");
+  return hostname === "platform-outputs.agnes-ai.space" || hostname.endsWith(".hf.space") || hostname === "bigmodel.cn" || hostname.endsWith(".bigmodel.cn") || hostname === "chatglm.cn" || hostname.endsWith(".chatglm.cn");
 }
 
 // Anonymous access to the public Hugging Face Gradio Space. Shared free GPU may be busy.
@@ -192,6 +242,17 @@ app.post("/api/generate", async (req, res) => {
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
   if (!prompt) return res.status(400).json({ error: "कृपया वीडियो का विवरण लिखें।" });
   if (prompt.length > 1800) return res.status(400).json({ error: "कृपया 1800 अक्षरों से छोटा विवरण लिखें।" });
+
+  if (process.env.BIGMODEL_API_KEY) {
+    try {
+      const generated = await requestCogVideoXVideo(prompt);
+      console.log("CogVideoX-Flash video generated successfully:", generated.videoUrl.slice(0, 180));
+      return res.json({ ...generated, engine: "CogVideoX-Flash", message: "CogVideoX-Flash से AI वीडियो क्लिप तैयार है।" });
+    } catch (error) {
+      console.error("CogVideoX-Flash generation failed:", error?.message || error);
+      // Keep existing engines available as fallbacks when BigModel is temporarily unavailable.
+    }
+  }
 
   if (process.env.AGNES_API_KEY) {
     try {
