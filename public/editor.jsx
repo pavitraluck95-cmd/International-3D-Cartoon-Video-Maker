@@ -272,24 +272,31 @@ function App() {
     setShow3d(false);
     setStatus("मुफ़्त AI इंजन से असली 3D वीडियो क्लिप बन रही है… GPU की कतार में समय लग सकता है।");
     try {
-      // Generate four sequential 2-second AI scenes and join them into one ~8-second MP4.
+      // Generate up to nine sequential AI scenes and join them into one 30–60-second MP4 when the free engine supplies enough footage.
       const safeIdea = (idea || "").trim().slice(0, 700) || "बागड़बिल्ला और मूषक की मजेदार Wrestling प्रतियोगिता: दोनों अखाड़े में दाँव-पेंच आजमाते हैं, मूषक अपनी चतुराई से जीतता है।";
       const characterLock = "Cinematic 3D animated family comedy, vertical portrait 9:16. The two main original characters in EVERY scene and EVERY video are Bagadbillaa, a large expressive grey cat with white muzzle, chest and paws, and Mooshak, a tiny clever brown mouse with tan muzzle and belly, large round ears and a long thin tail. Keep their names, identities, colors, facial features, body proportions and relative scale exactly consistent in every clip. Both Bagadbillaa (cat) and Mooshak (mouse) must be clearly visible together in every scene, acting out the story with expressive faces, playful hero-style reactions and family-friendly slapstick comedy. Hindi dialogue will be added as a separate voiceover during editing; do not generate text, subtitles or logos. Detailed high-quality 3D animated models, natural motion, cinematic lighting. No humans, no Tom and Jerry names, no 2D or slideshow.";
       const beats = [
         "SCENE 1 — OPENING: Show Bagadbillaa the cat and Mooshak the mouse together. Establish the setting and begin this story situation: " + safeIdea + ". Start their funny argument or challenge.",
-        "SCENE 2 — BUILD-UP: Continue the same story with identical character designs. Both characters speak in Hindi with hero-style comic dialogue. Show the first funny trick and reaction: " + safeIdea + ".",
-        "SCENE 3 — TWIST: Continue naturally from the previous scene. Keep Bagadbillaa and Mooshak together and visually consistent; show a clever surprise, chase or harmless slapstick gag: " + safeIdea + ".",
-        "SCENE 4 — CLIMAX: Both characters remain on screen and speak their own short Hindi lines. Show the funniest action and a strong comic reaction: " + safeIdea + ".",
-        "SCENE 5 — ENDING: Keep Bagadbillaa the cat and Mooshak the mouse together and visually consistent. End with a clear funny punchline, hero-style final dialogue and playful reaction. Story: " + safeIdea + "."
+        "SCENE 2 — CHALLENGE: Continue the same story with identical character designs. Both characters react with expressive comic gestures: " + safeIdea + ".",
+        "SCENE 3 — FIRST TRICK: Show the mouse trying a clever harmless trick while the cat reacts dramatically: " + safeIdea + ".",
+        "SCENE 4 — CHASE: Continue naturally with both characters clearly visible, playful movement and cinematic camera work: " + safeIdea + ".",
+        "SCENE 5 — SURPRISE: Reveal a funny unexpected twist. Keep both character designs and scale consistent: " + safeIdea + ".",
+        "SCENE 6 — COUNTER MOVE: The cat attempts a clever counter-move; the mouse responds with a funny expression: " + safeIdea + ".",
+        "SCENE 7 — CLIMAX BUILD: Build toward the story's biggest harmless comic moment, both characters acting together: " + safeIdea + ".",
+        "SCENE 8 — CLIMAX: Show the main funny action with energetic but smooth 3D animation and clear character reactions: " + safeIdea + ".",
+        "SCENE 9 — ENDING: Finish with a clear funny punchline, hero-style final reaction and both characters together: " + safeIdea + "."
       ];
-      const videoUrls = [];
       const dialogueStory = {
         scenes: [
           { dialogue: "बागड़बिल्ला: मूषक, आज हमारी कहानी है " + safeIdea + "। चलो, मैं हीरो बनकर दिखाता हूँ!" },
           { dialogue: "मूषक: रुक जाओ बागड़बिल्ले! पहले सोचो, फिर कोई चाल चलना।" },
           { dialogue: "बागड़बिल्ला: अरे, मेरी ज़बरदस्त योजना तैयार है! अब देखना कमाल।" },
           { dialogue: "मूषक: हा हा! तुम्हारी योजना तो उलटी पड़ गई। अब मेरी बारी!" },
-          { dialogue: "बागड़बिल्ला: मान गया मूषक, आज तुम जीते। लेकिन अगली कहानी में फिर मुकाबला होगा!" }
+          { dialogue: "बागड़बिल्ला: ये क्या! तुमने मेरी चाल कैसे पकड़ ली?" },
+          { dialogue: "मूषक: ताकत से नहीं, अक्ल से खेल जीता जाता है दोस्त!" },
+          { dialogue: "बागड़बिल्ला: अब आखिरी दाँव देखो, मैं हार नहीं मानूँगा!" },
+          { dialogue: "मूषक: अरे वाह! तुम्हारा दाँव तो खुद तुम पर ही पड़ गया!" },
+          { dialogue: "बागड़बिल्ला: मान गया मूषक, आज तुम जीते। अगली कहानी में फिर मुकाबला होगा!" }
         ]
       };
       let narration = "";
@@ -351,21 +358,21 @@ function App() {
       if (totalGeneratedSeconds < 30) {
         throw new Error("मुफ़्त AI इंजन ने केवल " + totalGeneratedSeconds + " सेकंड के दृश्य बनाए। पूरे 30 सेकंड के लिए पर्याप्त AI फुटेज नहीं मिला; अधूरी वीडियो सेव नहीं की गई।");
       }
-      setStatus("पाँचों AI दृश्य (कुल " + totalGeneratedSeconds + " सेकंड) बन गए। अब 9:16 Shorts MP4 और हिंदी आवाज़ जोड़ी जा रही है…");
+      setStatus("AI दृश्य (कुल " + totalGeneratedSeconds + " सेकंड) बन गए। अब 9:16 Shorts MP4 और हिंदी आवाज़ जोड़ी जा रही है…");
       const joined = await fetch(API_BASE + "/api/stitch-ai-videos", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ videoUrls, narration })
       });
       if (!joined.ok) {
         const detail = await joined.json().catch(() => ({}));
-        throw new Error(detail.error || "पाँचों AI दृश्यों को एक MP4 में नहीं जोड़ा जा सका।");
+        throw new Error(detail.error || "AI दृश्यों को एक MP4 में नहीं जोड़ा जा सका।");
       }
       const blob = await joined.blob();
       if (blob.size < 20000 || !blob.type.includes("video")) throw new Error("जुड़ी हुई AI वीडियो वैध MP4 नहीं है।");
       const filename = "international-ai-3d-story-" + Date.now() + ".mp4";
       await saveVideoToLibrary(blob, filename, 30);
       await refreshSavedVideos();
-      setStatus("🎉 30 सेकंड की 9:16 AI Shorts MP4 हिंदी आवाज़ सहित ऐप की Library में सेव हो गई है।");
+      setStatus("🎉 AI क्लिप जोड़कर बनी 30–60 सेकंड की 9:16 Shorts MP4 हिंदी आवाज़ सहित ऐप की Library में सेव हो गई है।");
     } catch (error) {
       setStatus("AI वीडियो अभी नहीं बन पाई: " + (error?.message || "मुफ्त AI सेवा अस्थायी रूप से उपलब्ध नहीं है।") + " कोई नकली या साधारण बैकअप वीडियो सेव नहीं की गई।");
       setShow3d(false);
