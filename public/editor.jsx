@@ -273,7 +273,7 @@ function App() {
     setStatus("मुफ़्त AI इंजन से असली 3D वीडियो क्लिप बन रही है… GPU की कतार में समय लग सकता है।");
     try {
       // Generate four sequential 2-second AI scenes and join them into one ~8-second MP4.
-      const safeIdea = (idea || "").trim().slice(0, 700) || "दो दोस्तों के बीच मजेदार गलतफहमी और हँसी वाला छोटा दृश्य";
+      const safeIdea = (idea || "").trim().slice(0, 700) || "बागड़बिल्ला और मूषक की मजेदार Wrestling प्रतियोगिता: दोनों अखाड़े में दाँव-पेंच आजमाते हैं, मूषक अपनी चतुराई से जीतता है।";
       const characterLock = "Cinematic 3D animated family comedy, vertical portrait 9:16. The two main original characters in EVERY scene and EVERY video are Bagadbillaa, a large expressive grey cat with white muzzle, chest and paws, and Mooshak, a tiny clever brown mouse with tan muzzle and belly, large round ears and a long thin tail. Keep their names, identities, colors, facial features, body proportions and relative scale exactly consistent in every clip. Both Bagadbillaa (cat) and Mooshak (mouse) must be clearly visible together in every scene, acting out the story with expressive faces, playful hero-style reactions and family-friendly slapstick comedy. Hindi dialogue will be added as a separate voiceover during editing; do not generate text, subtitles or logos. Detailed high-quality 3D animated models, natural motion, cinematic lighting. No humans, no Tom and Jerry names, no 2D or slideshow.";
       const beats = [
         "SCENE 1 — OPENING: Show Bagadbillaa the cat and Mooshak the mouse together. Establish the setting and begin this story situation: " + safeIdea + ". Start their funny argument or challenge.",
@@ -367,8 +367,8 @@ function App() {
       await refreshSavedVideos();
       setStatus("🎉 30 सेकंड की 9:16 AI Shorts MP4 हिंदी आवाज़ सहित ऐप की Library में सेव हो गई है।");
     } catch (error) {
-      setStatus("ऑनलाइन AI इंजन उपलब्ध नहीं हुआ। अब फोन के अंदर 3D बागड़बिल्ला–मूषक बैकअप से MP4 बनाने की कोशिश हो रही है…");
-      setShow3d(true);
+      setStatus("AI वीडियो अभी नहीं बन पाई: " + (error?.message || "मुफ्त AI सेवा अस्थायी रूप से उपलब्ध नहीं है।") + " कोई नकली या साधारण बैकअप वीडियो सेव नहीं की गई।");
+      setShow3d(false);
     } finally {
       setBusy(false);
     }
