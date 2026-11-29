@@ -131,7 +131,7 @@ async function requestCogVideoXVideo(prompt) {
     headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "cogvideox-flash",
-      prompt,
+      prompt: prompt.slice(0, 512),
       size: "720x1280",
       fps: 30
     }),
@@ -156,16 +156,19 @@ async function requestCogVideoXVideo(prompt) {
     const pollText = await polled.text();
     let state;
     try { state = JSON.parse(pollText); } catch { throw new Error("BigModel returned an invalid task status (HTTP " + polled.status + ")."); }
-    if (!polled.ok) throw new Error("BigModel status request failed (HTTP " + polled.status + "): " + String(state.message || "").slice(0, 180));
+    if (!polled.ok) throw new Error("BigModel status request failed (HTTP " + polled.status + "): " + String(state.message || state.error?.message || "").slice(0, 180));
     if (state.task_status === "FAIL") throw new Error("BigModel video generation failed: " + String(state.error || state.message || "unknown error").slice(0, 220));
     if (state.task_status === "SUCCESS") {
       const videoUrl = state.video_result?.[0]?.url || state.video_url || state.url;
       if (!videoUrl) throw new Error("BigModel completed the task without a video URL.");
       const parsed = new URL(videoUrl);
-      if (parsed.protocol !== "https:" || !(parsed.hostname === "bigmodel.cn" || parsed.hostname.endsWith(".bigmodel.cn") || parsed.hostname === "chatglm.cn" || parsed.hostname.endsWith(".chatglm.cn"))) {
+      if (parsed.protocol !== "https:" || !(parsed.hostname === "chatglm.cn" || parsed.hostname.endsWith(".chatglm.cn"))) {
         throw new Error("BigModel returned an unexpected video host.");
       }
-      return { videoUrl: parsed.href, durationSeconds: Number(state.video_result?.[0]?.duration || state.duration || 6) };
+      return { videoUrl: parsed.href, durationSeconds: 6 };
+    }
+    if (state.task_status && state.task_status !== "PROCESSING" && state.task_status !== "PENDING") {
+      throw new Error("BigModel returned an unknown task status: " + String(state.task_status).slice(0, 80));
     }
   }
   throw new Error("BigModel video generation timed out while waiting for the task.");
