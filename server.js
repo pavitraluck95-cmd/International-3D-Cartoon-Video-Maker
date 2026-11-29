@@ -132,8 +132,7 @@ async function requestCogVideoXVideo(prompt) {
     body: JSON.stringify({
       model: "cogvideox-flash",
       prompt: prompt.slice(0, 512),
-      size: "720x1280",
-      duration: 6
+      size: "720x1280"
     }),
     signal: AbortSignal.timeout(60000)
   });
