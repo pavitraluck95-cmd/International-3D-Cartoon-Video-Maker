@@ -448,8 +448,8 @@ app.post("/api/download-ai-video", async (req, res) => {
 // Join a small batch of genuine AI clips into one MP4. Only Hugging Face Space URLs are accepted.
 app.post("/api/stitch-ai-videos", async (req, res) => {
   const urls = req.body && req.body.videoUrls;
-  if (!Array.isArray(urls) || urls.length < 2 || urls.length > 5) {
-    return res.status(400).json({ error: "एक साथ जोड़ने के लिए 2 से 5 AI क्लिप जरूरी हैं।" });
+  if (!Array.isArray(urls) || urls.length < 2 || urls.length > 9) {
+    return res.status(400).json({ error: "एक साथ जोड़ने के लिए 2 से 9 AI क्लिप जरूरी हैं।" });
   }
   if (!ffmpegPath) return res.status(503).json({ error: "इस सर्वर पर MP4 encoder उपलब्ध नहीं है।" });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ai-clip-join-"));
@@ -498,7 +498,7 @@ app.post("/api/stitch-ai-videos", async (req, res) => {
     }
     args.push("-vf", "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,fps=24",
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "25",
-      "-pix_fmt", "yuv420p", "-t", "30", "-movflags", "+faststart", output);
+      "-pix_fmt", "yuv420p", "-t", "60", "-movflags", "+faststart", output);
     await runFfmpeg(args);
     const result = await fs.readFile(output);
     if (!result.length) throw new Error("जुड़ी हुई MP4 फ़ाइल खाली है।");
