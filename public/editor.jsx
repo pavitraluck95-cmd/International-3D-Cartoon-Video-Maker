@@ -313,7 +313,7 @@ function App() {
             generated = await fetch(API_BASE + "/api/generate", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ prompt: characterLock + " " + beats[i] }),
+              body: JSON.stringify({ prompt: ("Vertical 9:16 cinematic 3D family cartoon. Same characters: Bagadbillaa, a large grey cat with white muzzle, chest and thick moustache; Mooshak, a tiny brown mouse with tan muzzle and orange hero outfit. Both visible together, consistent design and proportions. Smooth expressive motion, cinematic lighting. " + beats[i]).slice(0, 512) }),
               signal: AbortSignal.timeout(10 * 60 * 1000)
             });
             data = await generated.json().catch(() => ({}));
