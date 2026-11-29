@@ -133,7 +133,7 @@ async function requestCogVideoXVideo(prompt) {
       model: "cogvideox-flash",
       prompt: prompt.slice(0, 512),
       size: "720x1280",
-      fps: 30
+      duration: 6
     }),
     signal: AbortSignal.timeout(60000)
   });
