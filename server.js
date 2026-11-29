@@ -164,7 +164,7 @@ async function requestCogVideoXVideo(prompt) {
       if (parsed.protocol !== "https:" || !(parsed.hostname === "chatglm.cn" || parsed.hostname.endsWith(".chatglm.cn"))) {
         throw new Error("BigModel returned an unexpected video host.");
       }
-      return { videoUrl: parsed.href, durationSeconds: 6 };
+      return { videoUrl: parsed.href, durationSeconds: 5 };
     }
     if (state.task_status && state.task_status !== "PROCESSING" && state.task_status !== "PENDING") {
       throw new Error("BigModel returned an unknown task status: " + String(state.task_status).slice(0, 80));
