@@ -235,8 +235,79 @@ async function requestAgnesVideo(prompt) {
   throw new Error("Agnes video generation timed out while waiting for the shared queue.");
 }
 
+// Alibaba Cloud Wan 3.0 Video. This route is deliberately fail-closed:
+// it will not make a request unless the operator has enabled Free Quota Only
+// in Alibaba Model Studio AND explicitly sets WAN3_FREE_QUOTA_ONLY=true here.
+// Keep the API key and workspace ID server-side; never expose them to the APK.
+async function requestWan30Video(prompt) {
+  const apiKey = process.env.DASHSCOPE_API_KEY;
+  const workspaceId = process.env.DASHSCOPE_WORKSPACE_ID;
+  if (!apiKey || !workspaceId) throw new Error("Wan 3.0 credentials are not configured.");
+  if (String(process.env.WAN3_FREE_QUOTA_ONLY || "").toLowerCase() !== "true") {
+    throw new Error("Wan 3.0 is locked until Alibaba Free Quota Only is enabled and confirmed.");
+  }
+  const region = String(process.env.DASHSCOPE_REGION || "ap-southeast-1").trim();
+  if (region !== "ap-southeast-1") throw new Error("Wan 3.0 integration is restricted to the Singapore region.");
+  if (!/^[a-zA-Z0-9_-]{4,100}$/.test(workspaceId)) throw new Error("Wan 3.0 workspace ID is invalid.");
+  const base = "https://" + workspaceId + "." + region + ".maas.aliyuncs.com";
+  const duration = Math.max(2, Math.min(30, Number(process.env.WAN3_DURATION_SECONDS || 30)));
+  const submitted = await fetch(base + "/api/v1/services/aigc/video-generation/video-synthesis", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + apiKey,
+      "Content-Type": "application/json",
+      "X-DashScope-Async": "enable"
+    },
+    body: JSON.stringify({
+      model: "wan3.0-video",
+      input: { prompt: prompt.slice(0, 1800) },
+      parameters: { resolution: "720P", ratio: "9:16", duration, audio: true, prompt_extend: true }
+    }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const submitText = await submitted.text();
+  let task;
+  try { task = JSON.parse(submitText); } catch {
+    throw new Error("Wan 3.0 returned an invalid submission response (HTTP " + submitted.status + ").");
+  }
+  if (!submitted.ok) {
+    const detail = String(task.message || task.code || submitText).slice(0, 240);
+    throw new Error("Wan 3.0 submission failed (HTTP " + submitted.status + "): " + detail);
+  }
+  const taskId = task.output?.task_id || task.task_id;
+  if (!taskId) throw new Error("Wan 3.0 did not return a task ID.");
+  const deadline = Date.now() + 9 * 60 * 1000;
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 10000));
+    const polled = await fetch(base + "/api/v1/tasks/" + encodeURIComponent(taskId), {
+      headers: { "Authorization": "Bearer " + apiKey, "Accept": "application/json" },
+      signal: AbortSignal.timeout(30000)
+    });
+    const pollText = await polled.text();
+    let state;
+    try { state = JSON.parse(pollText); } catch {
+      throw new Error("Wan 3.0 returned an invalid task status (HTTP " + polled.status + ").");
+    }
+    if (!polled.ok) throw new Error("Wan 3.0 status request failed (HTTP " + polled.status + ").");
+    const status = String(state.output?.task_status || state.task_status || "").toUpperCase();
+    if (status === "FAILED" || status === "CANCELED") {
+      throw new Error("Wan 3.0 generation failed: " + String(state.output?.message || state.message || state.code || status).slice(0, 220));
+    }
+    if (status === "SUCCEEDED" || status === "SUCCESS") {
+      const videoUrl = state.output?.video_url || state.output?.results?.[0]?.url || state.video_url;
+      if (!videoUrl) throw new Error("Wan 3.0 completed without a video URL.");
+      const parsed = new URL(videoUrl);
+      if (parsed.protocol !== "https:" || !(parsed.hostname === "aliyuncs.com" || parsed.hostname.endsWith(".aliyuncs.com"))) {
+        throw new Error("Wan 3.0 returned an unexpected video host.");
+      }
+      return { videoUrl: parsed.href, durationSeconds: duration };
+    }
+  }
+  throw new Error("Wan 3.0 timed out while waiting for the video task.");
+}
+
 function isAllowedAiVideoHost(hostname) {
-  return hostname === "platform-outputs.agnes-ai.space" || hostname.endsWith(".hf.space") || hostname === "bigmodel.cn" || hostname.endsWith(".bigmodel.cn") || hostname === "chatglm.cn" || hostname.endsWith(".chatglm.cn");
+  return hostname === "platform-outputs.agnes-ai.space" || hostname.endsWith(".hf.space") || hostname === "bigmodel.cn" || hostname.endsWith(".bigmodel.cn") || hostname === "chatglm.cn" || hostname.endsWith(".chatglm.cn") || hostname === "aliyuncs.com" || hostname.endsWith(".aliyuncs.com");
 }
 
 // Anonymous access to the public Hugging Face Gradio Space. Shared free GPU may be busy.
@@ -244,6 +315,17 @@ app.post("/api/generate", async (req, res) => {
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
   if (!prompt) return res.status(400).json({ error: "कृपया वीडियो का विवरण लिखें।" });
   if (prompt.length > 1800) return res.status(400).json({ error: "कृपया 1800 अक्षरों से छोटा विवरण लिखें।" });
+
+  if (process.env.DASHSCOPE_API_KEY && process.env.DASHSCOPE_WORKSPACE_ID &&
+      String(process.env.WAN3_FREE_QUOTA_ONLY || "").toLowerCase() === "true") {
+    try {
+      const generated = await requestWan30Video(prompt);
+      console.log("Wan 3.0 video generated successfully:", generated.videoUrl.slice(0, 180));
+      return res.json({ ...generated, engine: "Alibaba Wan 3.0", message: "Wan 3.0 से AI वीडियो क्लिप तैयार है।" });
+    } catch (error) {
+      console.error("Wan 3.0 generation failed; trying configured fallback engines:", error?.message || error);
+    }
+  }
 
   if (process.env.BIGMODEL_API_KEY) {
     try {
