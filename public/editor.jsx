@@ -296,7 +296,7 @@ function App() {
 
   async function saveClipNovaLink() {
     const value = clipNovaLink.trim();
-    if (!/^https?:\\/\\//i.test(value)) {
+    if (!(value.startsWith("https://") || value.startsWith("http://"))) {
       setStatus("ClipNova से मिला पूरा वीडियो लिंक https:// से शुरू होना चाहिए।");
       return;
     }
