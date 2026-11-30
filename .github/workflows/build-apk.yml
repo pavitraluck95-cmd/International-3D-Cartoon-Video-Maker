@@ -301,3 +301,5 @@ jobs:
           name: international-3d-cartoon-video-maker-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# Rebuild APK for the simplified ClipNova-to-Library workflow.
