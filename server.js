@@ -28,13 +28,12 @@ app.use(express.static(publicDir));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, app: "International 3D Cartoon Video Maker" }));
 
-// Video generation is intentionally routed only through ClipNova's official website.
-// ClipNova has no verified public API integration in this app. MP4 files are imported
-// by the editor after the user downloads them from ClipNova.
+// No verified, cost-free AI video-generation API is currently connected.
+// Never redirect users to an external site or save a fake/local slideshow as AI video.
 app.post("/api/generate", (_req, res) => {
-  res.status(410).json({
-    code: "CLIPNOVA_EXTERNAL_WORKFLOW",
-    error: "अब ऐप में Agnes, Hugging Face, LTX, CogVideoX और Wan वीडियो इंजन बंद हैं। ClipNova वेबसाइट खोलकर MP4 बनाएँ और ऐप की Library में आयात करें।"
+  res.status(503).json({
+    code: "AI_VIDEO_ENGINE_UNAVAILABLE",
+    error: "अभी ऐप के अंदर कोई सत्यापित मुफ्त AI वीडियो इंजन उपलब्ध नहीं है। कृपया बाद में कोशिश करें। कोई नकली वीडियो सेव नहीं की गई।"
   });
 });
 
