@@ -220,28 +220,6 @@ function App() {
     setSavedVideos(await readVideoLibrary());
   }
 
-  async function importClipNovaVideo(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    if (!(file.type === "video/mp4" || /\.mp4$/i.test(file.name))) {
-      setStatus("कृपया ClipNova से डाउनलोड की गई MP4 वीडियो चुनें।");
-      return;
-    }
-    if (!file.size || file.size > 250 * 1024 * 1024) {
-      setStatus("वीडियो खाली है या 250 MB से बड़ी है।");
-      return;
-    }
-    try {
-      setStatus("ClipNova की MP4 ऐप की Library में सेव हो रही है…");
-      const safeName = ("ClipNova-" + file.name).slice(0, 120);
-      await saveVideoToLibrary(file, safeName, 0);
-      await refreshSavedVideos();
-      setStatus("🎉 ClipNova की MP4 ऐप की Library में सेव हो गई। Gallery में भेजने के लिए अपना बटन दबाएँ।");
-    } catch (error) {
-      setStatus("ClipNova MP4 Library में सेव नहीं हुई: " + (error.message || "त्रुटि"));
-    }
-  }
 
 
   async function generateAiVoice() {
@@ -289,48 +267,44 @@ function App() {
     }
   }
 
-  function createWholeCartoon() {
-    const clipNovaUrl = "https://clipnova.in/ai-cartoon-video-maker";
-    const prompt = (idea || "").trim();
-    const fullPrompt = prompt
-      ? "Create a family-friendly Hindi 9:16 AI cartoon short, 30–60 seconds. Main characters: Bagadbillaa, a strong grey cat with white face/chest and a big moustache; Mooshak, a small brown mouse in an orange hero outfit. Keep both characters consistent. Story: " + prompt
-      : "Create a funny family-friendly Hindi 9:16 AI cartoon short, 30–60 seconds featuring Bagadbillaa (strong grey cat with white face/chest and big moustache) and Mooshak (small brown mouse in orange hero outfit). Keep both characters consistent; cinematic animated cartoon, not a slideshow.";
+  async function createWholeCartoon() {
+    if (busy) return;
+    setBusy(true);
+    setStatus("ऐप के अंदर AI वीडियो इंजन जाँचा जा रहा है…");
     try {
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(fullPrompt).catch(() => {});
-      window.open(clipNovaUrl, "_blank", "noopener,noreferrer");
-      setStatus("ClipNova खुल गया है। कहानी का निर्देश कॉपी किया गया है—ClipNova में पेस्ट करके वीडियो बनाएँ। MP4 डाउनलोड होने पर नीचे आयात करें।");
-    } catch (_) {
-      window.location.href = clipNovaUrl;
-      setStatus("ClipNova खोलें, कहानी का निर्देश पेस्ट करें और MP4 डाउनलोड करके नीचे आयात करें।");
-    }
+      const response = await fetch(API_BASE + "/api/generate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idea: (idea || "").trim(), durationSeconds: 60, language: "hi", format: "9:16" })
+      });
+      const detail = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(detail.error || "सत्यापित मुफ्त AI वीडियो इंजन अभी उपलब्ध नहीं है।");
+      throw new Error("AI इंजन ने वीडियो तैयार होने की पुष्टि नहीं की।");
+    } catch (error) {
+      setStatus("वीडियो अभी नहीं बनी: " + (error.message || "AI इंजन उपलब्ध नहीं है।") + " कोई बाहरी वेबसाइट नहीं खोली गई और नकली MP4 सेव नहीं की गई।");
+    } finally { setBusy(false); }
   }
 
   return <div className="editor-app">
     {isOneClick ? <section style={{ padding: "32px 20px", textAlign: "center", maxWidth: 560, margin: "8vh auto" }}>
       <div style={{ fontSize: 48 }}>🎬</div>
-      <h2>ClipNova से AI कार्टून वीडियो बनाएँ</h2>
-      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ClipNova खोलकर AI कार्टून वीडियो बनाएँ।"}</p>
+      <h2>अपनी AI कार्टून वीडियो बनाएँ</h2>
+      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ऐप के अंदर AI वीडियो इंजन उपलब्ध होने पर यहीं वीडियो बनेगी।"}</p>
       
       
-      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>🎭 ClipNova में वीडियो बनाएँ</button>
+      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>🎬 मेरी AI कार्टून वीडियो बनाएँ</button>
       <p style={{ color: "#aebbd0", fontSize: 13 }}>वीडियो पहले ऐप की Library में सेव होगी। Gallery में केवल आपके बटन दबाने पर जाएगी।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
-        <div><strong>🎭 ClipNova AI कार्टून वीडियो मेकर</strong><small>ClipNova → MP4 डाउनलोड → ऐप की Library</small></div>
+        <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
         <a href="https://www.reelshort.com/" target="_blank" rel="noopener noreferrer" className="back-link" aria-label="ReelShort आधिकारिक वेबसाइट खोलें">📺 ReelShort देखें ↗</a>
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
           
           
-          <button onClick={createWholeCartoon}>🎬 ClipNova में मेरी आज की AI कार्टून वीडियो बनाएँ</button>
-          <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 10, padding: "12px 18px", borderRadius: 12, fontWeight: 800, color: "#fff", background: "#7c3aed", textDecoration: "none" }}>🎭 ClipNova में AI कार्टून बनाएँ ↗</a>
-          <input id="clipnova-mp4-import" type="file" accept="video/mp4,.mp4" onChange={importClipNovaVideo} style={{ display: "none" }} />
-          <button type="button" onClick={() => document.getElementById("clipnova-mp4-import")?.click()} style={{ marginTop: 8 }}>📥 ClipNova की MP4 ऐप की Library में लाएँ</button>
-          <p className="editor-note">ClipNova में वीडियो बनाकर MP4 डाउनलोड करें, फिर यहाँ आयात करें। यह आयात सुविधा है—सीधा ClipNova API कनेक्शन नहीं।</p>
-          <a href="https://reccloud.com/" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 10, padding: "12px 18px", borderRadius: 12, fontWeight: 800, color: "#fff", background: "#2563eb", textDecoration: "none" }}>🌐 RecCloud AI वीडियो विकल्प ↗</a>
-          <p className="editor-note" style={{ marginTop: 8 }}>RecCloud बाहरी सेवा है। वहाँ वीडियो बनाना आपके RecCloud खाते/उपलब्ध क्रेडिट पर निर्भर है; यह ऐप की Library में अपने-आप MP4 नहीं भेजेगा।</p>
+          <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
+          <p className="editor-note">वीडियो इसी ऐप में बननी चाहिए। अभी कोई सत्यापित मुफ्त AI वीडियो इंजन कनेक्ट नहीं है; ऐप नकली वीडियो सेव नहीं करेगी।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
@@ -339,7 +313,7 @@ function App() {
         </details>
         <p className="editor-status">{status}</p>
         {storyInfo && <p className="editor-note">किरदार: {storyInfo.characterBible || "AI द्वारा तय"}</p>}
-        <p className="editor-note">अब ऐप के वीडियो निर्माण बटन से केवल ClipNova खुलेगा। वहाँ बनी MP4 डाउनलोड करके नीचे आयात करें; कोई अन्य वीडियो इंजन बैकअप में नहीं चलेगा।</p>
+        <p className="editor-note">वीडियो केवल ऐप के अंदर उपलब्ध सत्यापित AI इंजन से ही बनेगी।</p>
       </section>
     </>}
 
