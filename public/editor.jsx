@@ -224,7 +224,7 @@ function App() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!(file.type === "video/mp4" || /\\.mp4$/i.test(file.name))) {
+    if (!(file.type === "video/mp4" || /\.mp4$/i.test(file.name))) {
       setStatus("कृपया ClipNova से डाउनलोड की गई MP4 वीडियो चुनें।");
       return;
     }
@@ -333,9 +333,10 @@ function App() {
       if (!narration || !narration.startsWith("data:audio/")) {
         throw new Error("हिंदी आवाज़ नहीं मिली। बिना आवाज़ वाली वीडियो को तैयार नहीं बताया जाएगा।");
       }
+      const videoUrls = [];
       let totalGeneratedSeconds = 0;
       for (let i = 0; i < beats.length; i++) {
-        setStatus("AI कहानी का दृश्य " + (i + 1) + "/5 बन रहा है… हर दृश्य लगभग 7 सेकंड का होगा।");
+        setStatus("AI कहानी का दृश्य " + (i + 1) + "/9 बन रहा है… हर दृश्य लगभग 7 सेकंड का होगा।");
         let generated = null;
         let data = {};
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -378,7 +379,7 @@ function App() {
         videoUrls.push(data.videoUrl);
         totalGeneratedSeconds += Number(data.durationSeconds || 0);
       }
-      if (totalGeneratedSeconds < 30) {
+      if (videoUrls.length === 0 || totalGeneratedSeconds < 30) {
         throw new Error("मुफ़्त AI इंजन ने केवल " + totalGeneratedSeconds + " सेकंड के दृश्य बनाए। पूरे 30 सेकंड के लिए पर्याप्त AI फुटेज नहीं मिला; अधूरी वीडियो सेव नहीं की गई।");
       }
       setStatus("AI दृश्य (कुल " + totalGeneratedSeconds + " सेकंड) बन गए। अब 9:16 Shorts MP4 और हिंदी आवाज़ जोड़ी जा रही है…");
