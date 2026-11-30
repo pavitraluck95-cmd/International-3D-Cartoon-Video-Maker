@@ -271,6 +271,7 @@ function App() {
     if (busy) return;
     if (!(idea || "").trim()) { setStatus("पहले वीडियो का विषय लिखें।"); return; }
     setBusy(true);
+    const clipWindow = window.open("about:blank", "_blank");
     setStatus("आपके विषय पर हिंदी कहानी लिखी जा रही है…");
     try {
       const response = await fetch(API_BASE + "/api/ai-director", {
@@ -283,11 +284,10 @@ function App() {
       const script = [detail.title, detail.characterBible, ...(detail.scenes || []).map((scene, i) => (i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].filter(Boolean).join("\\n");
       setVoiceText(script);
       setStatus("हिंदी कहानी तैयार है। ClipNova खोलें और नीचे दी गई कहानी इस्तेमाल करें।");
-      setTimeout(() => {
-        const url = "https://clipnova.in/ai-cartoon-video-maker";
-        window.open(url, "_blank", "noopener,noreferrer");
-      }, 250);
+      const url = "https://clipnova.in/ai-cartoon-video-maker";
+      if (clipWindow && !clipWindow.closed) clipWindow.location.href = url;
     } catch (error) {
+      if (clipWindow && !clipWindow.closed) clipWindow.close();
       setStatus("कहानी नहीं बन पाई: " + (error.message || "कृपया फिर कोशिश करें।"));
     } finally { setBusy(false); }
   }
