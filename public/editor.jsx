@@ -175,7 +175,7 @@ function App() {
   const [idea, setIdea] = useState(() => params.get("idea") || "");
   const [autoStarted, setAutoStarted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("एक क्लिक: 3D किरदार + हिंदी आवाज़ → MP4 → ऐप की Library।");
+  const [status, setStatus] = useState("विषय → हिंदी कहानी → ClipNova वीडियो → ऐप की Library।");
   const [storyInfo, setStoryInfo] = useState(null);
   const [savedVideos, setSavedVideos] = useState([]);
   const [show3d, setShow3d] = useState(false);
@@ -269,19 +269,47 @@ function App() {
 
   async function createWholeCartoon() {
     if (busy) return;
+    if (!(idea || "").trim()) { setStatus("पहले वीडियो का विषय लिखें।"); return; }
     setBusy(true);
-    setStatus("ऐप के अंदर AI वीडियो इंजन जाँचा जा रहा है…");
+    setStatus("आपके विषय पर हिंदी कहानी लिखी जा रही है…");
     try {
-      const response = await fetch(API_BASE + "/api/generate", {
+      const response = await fetch(API_BASE + "/api/ai-director", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea: (idea || "").trim(), durationSeconds: 60, language: "hi", format: "9:16" })
+        body: JSON.stringify({ idea: (idea || "").trim() })
       });
       const detail = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(detail.error || "सत्यापित मुफ्त AI वीडियो इंजन अभी उपलब्ध नहीं है।");
-      throw new Error("AI इंजन ने वीडियो तैयार होने की पुष्टि नहीं की।");
+      if (!response.ok) throw new Error(detail.error || "कहानी नहीं बन पाई।");
+      setStoryInfo(detail);
+      const script = [detail.title, detail.characterBible, ...(detail.scenes || []).map((scene, i) => (i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].filter(Boolean).join("\\n");
+      setVoiceText(script);
+      setStatus("हिंदी कहानी तैयार है। ClipNova खोलें और नीचे दी गई कहानी इस्तेमाल करें।");
+      setTimeout(() => {
+        const url = "https://clipnova.in/ai-cartoon-video-maker";
+        window.open(url, "_blank", "noopener,noreferrer");
+      }, 250);
     } catch (error) {
-      setStatus("वीडियो अभी नहीं बनी: " + (error.message || "AI इंजन उपलब्ध नहीं है।") + " कोई बाहरी वेबसाइट नहीं खोली गई और नकली MP4 सेव नहीं की गई।");
+      setStatus("कहानी नहीं बन पाई: " + (error.message || "कृपया फिर कोशिश करें।"));
     } finally { setBusy(false); }
+  }
+
+  async function importClipNovaVideo(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!file.type.includes("video") && !file.name.toLowerCase().endsWith(".mp4")) {
+      setStatus("कृपया ClipNova से डाउनलोड की गई MP4 वीडियो चुनें।"); return;
+    }
+    if (file.size > 300 * 1024 * 1024) {
+      setStatus("वीडियो 300 MB से बड़ी है। छोटी MP4 चुनें।"); return;
+    }
+    try {
+      setStatus("वीडियो ऐप की Library में सेव हो रही है…");
+      await saveVideoToLibrary(file, file.name || ("clipnova-"+Date.now()+".mp4"), 45);
+      await refreshSavedVideos();
+      setStatus("🎉 ClipNova वीडियो आपकी ऐप Library में सेव हो गई। Gallery में भेजने के लिए Gallery बटन दबाएँ।");
+      event.target.value = "";
+    } catch (error) {
+      setStatus("वीडियो Library में सेव नहीं हुई: "+(error.message || "त्रुटि"));
+    }
   }
 
   return <div className="editor-app">
@@ -291,8 +319,11 @@ function App() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ऐप के अंदर AI वीडियो इंजन उपलब्ध होने पर यहीं वीडियो बनेगी।"}</p>
       
       
-      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>🎬 मेरी AI कार्टून वीडियो बनाएँ</button>
-      <p style={{ color: "#aebbd0", fontSize: 13 }}>वीडियो पहले ऐप की Library में सेव होगी। Gallery में केवल आपके बटन दबाने पर जाएगी।</p>
+      <textarea value={idea} onChange={event => setIdea(event.target.value)} placeholder="वीडियो का विषय लिखें…" style={{width:"100%",minHeight:90,margin:"12px 0"}} />
+      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी लिखें और ClipNova खोलें</button>
+      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={[storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n")} style={{width:"100%",minHeight:220}} /><button onClick={()=>navigator.clipboard?.writeText([storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n"))}>कहानी कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova में वीडियो बनाएँ ↗</a></div>}
+      <label style={{display:"block",marginTop:18}}>ClipNova से MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके ऊपर चुनें। फिर वीडियो Library में सेव होगी; Gallery में आप खुद भेजेंगे।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
@@ -304,7 +335,7 @@ function App() {
           
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
-          <p className="editor-note">वीडियो इसी ऐप में बननी चाहिए। अभी कोई सत्यापित मुफ्त AI वीडियो इंजन कनेक्ट नहीं है; ऐप नकली वीडियो सेव नहीं करेगी।</p>
+          <p className="editor-note">कहानी ऐप में बनेगी, वीडियो ClipNova में बनेगी। MP4 वापस ऐप में चुनकर Library में सेव करें।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
