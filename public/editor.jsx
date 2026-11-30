@@ -183,6 +183,7 @@ function App() {
   const [voiceId, setVoiceId] = useState("hm_omega");
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioUrl, setAudioUrl] = useState("");
+  const [clipNovaLink, setClipNovaLink] = useState("");
 
   useEffect(() => {
     const receive3d = async (event) => {
@@ -283,13 +284,42 @@ function App() {
       setStoryInfo(detail);
       const script = [detail.title, detail.characterBible, ...(detail.scenes || []).map((scene, i) => (i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].filter(Boolean).join("\\n");
       setVoiceText(script);
-      setStatus("हिंदी कहानी तैयार है। ClipNova खोलें और नीचे दी गई कहानी इस्तेमाल करें।");
+      setStatus("हिंदी कहानी तैयार है। इसे ClipNova में इस्तेमाल करें और वीडियो का डाउनलोड लिंक नीचे सेव करें।");
       const url = "https://clipnova.in/ai-cartoon-video-maker";
       if (clipWindow && !clipWindow.closed) clipWindow.location.href = url;
     } catch (error) {
       if (clipWindow && !clipWindow.closed) clipWindow.close();
       setStatus("कहानी नहीं बन पाई: " + (error.message || "कृपया फिर कोशिश करें।"));
     } finally { setBusy(false); }
+  }
+
+
+  async function saveClipNovaLink() {
+    const value = clipNovaLink.trim();
+    if (!/^https?:\\/\\//i.test(value)) {
+      setStatus("ClipNova से मिला पूरा वीडियो लिंक https:// से शुरू होना चाहिए।");
+      return;
+    }
+    try {
+      const db = await openVideoLibrary();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("videos", "readwrite");
+        tx.objectStore("videos").put({
+          id: "clipnova-link-" + Date.now(),
+          kind: "link",
+          name: "ClipNova वीडियो डाउनलोड लिंक",
+          url: value,
+          savedAt: new Date().toISOString()
+        });
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      await refreshSavedVideos();
+      setStatus("ClipNova वीडियो लिंक आपकी ऐप Library में सेव हो गया है।");
+    } catch (error) {
+      setStatus("लिंक Library में सेव नहीं हुआ: " + (error.message || "त्रुटि"));
+    }
   }
 
   async function importClipNovaVideo(event) {
@@ -320,9 +350,18 @@ function App() {
       
       
       <textarea value={idea} onChange={event => setIdea(event.target.value)} placeholder="वीडियो का विषय लिखें…" style={{width:"100%",minHeight:90,margin:"12px 0"}} />
-      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी लिखें और ClipNova खोलें</button>
-      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={[storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n")} style={{width:"100%",minHeight:220}} /><button onClick={()=>navigator.clipboard?.writeText([storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n"))}>कहानी कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova में वीडियो बनाएँ ↗</a></div>}
-      <label style={{display:"block",marginTop:18}}>ClipNova से MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी तैयार करें</button>
+      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={[storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n")} style={{width:"100%",minHeight:220}} /><button onClick={()=>navigator.clipboard?.writeText([storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n"))}>कहानी कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova खोलें और वीडियो बनाएँ ↗</a>
+        <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो बनने के बाद उसका डाउनलोड लिंक नीचे डालकर ऐप की Library में सेव करें।</p>
+        <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="ClipNova वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
+        <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
+      </div>}
+      <div style={{marginTop:18,textAlign:"left"}}>
+        <label>ClipNova वीडियो का डाउनलोड लिंक ऐप में रखें:</label>
+        <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="https://... वीडियो डाउनलोड लिंक" style={{width:"100%",padding:12}} />
+        <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 लिंक Library में सेव करें</button>
+      </div>
+      <label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके ऊपर चुनें। फिर वीडियो Library में सेव होगी; Gallery में आप खुद भेजेंगे।</p>
     </section> : <>
       <header className="editor-header">
@@ -354,9 +393,7 @@ function App() {
       {savedVideos.length === 0 ? <p>अभी कोई तैयार MP4 नहीं है।</p> : savedVideos.map(item => <div key={item.id} style={{ padding: "12px 0", borderTop: "1px solid #374151" }}>
         <strong>{item.name}</strong>
         <small style={{ display: "block", opacity: 0.75 }}>{new Date(item.savedAt).toLocaleString("hi-IN")} · MP4</small>
-        <video controls playsInline preload="metadata" src={URL.createObjectURL(item.blob)} style={{ display: "block", width: "100%", maxHeight: 260, marginTop: 8 }} />
-        <button onClick={() => sendToGallery(item)}>📲 मेरी अनुमति से Gallery में भेजें</button>
-        <button className="reset" onClick={() => downloadSavedVideo(item)}>⬇️ MP4 डाउनलोड करें</button>
+        {item.kind === "link" ? <><a href={item.url} target="_blank" rel="noreferrer" style={{display:"block",color:"#7dd3fc",margin:"12px 0"}}>⬇️ ClipNova वीडियो डाउनलोड लिंक खोलें ↗</a><button className="reset" onClick={()=>navigator.clipboard?.writeText(item.url)}>लिंक कॉपी करें</button></> : <><video controls playsInline preload="metadata" src={URL.createObjectURL(item.blob)} style={{ display: "block", width: "100%", maxHeight: 260, marginTop: 8 }} /><button onClick={() => sendToGallery(item)}>📲 मेरी अनुमति से Gallery में भेजें</button><button className="reset" onClick={() => downloadSavedVideo(item)}>⬇️ MP4 डाउनलोड करें</button></>}
         <button className="reset" onClick={async () => { await removeVideoFromLibrary(item.id); await refreshSavedVideos(); }}>हटाएँ</button>
       </div>)}
     </section>
