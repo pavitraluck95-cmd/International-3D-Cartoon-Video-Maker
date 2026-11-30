@@ -76,7 +76,7 @@ app.post("/api/ai-director", async (req, res) => {
   const idea = typeof req.body?.idea === "string" ? req.body.idea.trim() : "";
   if (!idea) return res.status(400).json({ error: "कहानी का विषय लिखें।" });
   if (idea.length > 1600) return res.status(400).json({ error: "विषय 1600 अक्षरों से छोटा रखें।" });
-  const system = "You are a professional 2D cartoon comedy story writer and storyboard director. Reply in simple Hindi. Create an original family-friendly 10-minute Hindi comedy story split into exactly 10 scenes of about 60 seconds each. Keep character names, clothes, colors, proportions and environment consistent across all scenes. Include a catchy Hindi title, character continuity sheet, and exactly 10 numbered scenes with visual action, Hindi dialogue, and one concise image-generation prompt per scene. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
+  const system = "You are ChatGPT-style Hindi story writer for short AI cartoon videos. Reply in simple Hindi. Create an original family-friendly 30-to-60-second Hindi cartoon story, split into exactly 6 short scenes totalling about 45 seconds. Keep character names, clothes, colors, proportions and environment consistent across all scenes. Include a catchy Hindi title, character continuity sheet, and exactly 6 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
   try {
     let story;
     try {
@@ -99,7 +99,7 @@ app.post("/api/ai-director", async (req, res) => {
       const lastBrace = cleaned.lastIndexOf("}");
       if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("Story AI did not return a JSON object");
       story = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-      if (!Array.isArray(story.scenes) || story.scenes.length !== 10) throw new Error("Story AI returned an incomplete 10-scene story");
+      if (!Array.isArray(story.scenes) || story.scenes.length !== 6) throw new Error("Story AI returned an incomplete 6-scene story");
     } catch (storyError) {
       console.error("Story AI unavailable; using built-in Hindi comedy fallback:", storyError && storyError.message);
       story = makeFallbackComedyStory(idea);
@@ -111,7 +111,7 @@ app.post("/api/ai-director", async (req, res) => {
       try {
         const image = await requestCartoonImage(imagePrompt);
         scenes.push({
-          n: i + 1, duration: 60,
+          n: i + 1, duration: 7,
           visual: String(scene.visual || ""),
           dialogue: String(scene.dialogue || ""),
           image
@@ -138,9 +138,9 @@ app.post("/api/ai-director", async (req, res) => {
       title: String(story.title || idea).slice(0, 100),
       characterBible: String(story.characterBible || ""),
       scenes, imagesCreated: scenes.length, videosCreated: 0,
-      durationSeconds: 600, storyComplete: true, videoComplete: false, complete: false,
+      durationSeconds: 45, storyComplete: true, videoComplete: false, complete: false,
       warning: "कहानी और 10 स्थानीय 2D दृश्य तैयार हैं। MP4 बनाने के लिए Android-संगत वीडियो एक्सपोर्ट अभी ठीक करना बाकी है।",
-      message: "10 मिनट की कहानी और 10 स्थानीय 2D दृश्य तैयार हैं; MP4 अभी नहीं बनी है।"
+      message: "45 सेकंड की कहानी तैयार है; MP4 ClipNova में बनानी होगी।"
     });
   } catch (error) {
     console.error("2D AI movie pipeline error:", error && error.name, error && error.message);
@@ -167,7 +167,7 @@ function runFfmpeg(args) {
 app.post("/api/render-mp4", async (req, res) => {
   const scenes = req.body && req.body.scenes;
   const narration = req.body && req.body.narration;
-  if (!Array.isArray(scenes) || scenes.length !== 10) return res.status(400).json({ error: "MP4 के लिए ठीक 10 दृश्य जरूरी हैं।" });
+  if (!Array.isArray(scenes) || scenes.length !== 6) return res.status(400).json({ error: "MP4 के लिए ठीक 6 दृश्य जरूरी हैं।" });
   if (!ffmpegPath) return res.status(503).json({ error: "इस सर्वर पर FFmpeg encoder उपलब्ध नहीं है।" });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cartoon-mp4-"));
   try {
