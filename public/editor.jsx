@@ -351,6 +351,8 @@ function App() {
       
       <textarea value={idea} onChange={event => setIdea(event.target.value)} placeholder="वीडियो का विषय लिखें…" style={{width:"100%",minHeight:90,margin:"12px 0"}} />
       <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी तैयार करें</button>
+      <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" style={{display:"block",marginTop:12,padding:"13px 18px",borderRadius:12,background:"#2563eb",color:"#fff",fontWeight:800,textDecoration:"none"}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>कहानी बनने के बाद ClipNova अपने-आप खुलेगा। चाहें तो ऊपर दिए बटन से कभी भी ClipNova खोल सकते हैं।</p>
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={[storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n")} style={{width:"100%",minHeight:220}} /><button onClick={()=>navigator.clipboard?.writeText([storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n"))}>कहानी कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova खोलें और वीडियो बनाएँ ↗</a>
         <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो बनने के बाद उसका डाउनलोड लिंक नीचे डालकर ऐप की Library में सेव करें।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="ClipNova वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
@@ -367,14 +369,15 @@ function App() {
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
-        <a href="https://www.reelshort.com/" target="_blank" rel="noopener noreferrer" className="back-link" aria-label="ReelShort आधिकारिक वेबसाइट खोलें">📺 ReelShort देखें ↗</a>
+        <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" className="back-link" aria-label="ClipNova वीडियो निर्माता खोलें">🎬 ClipNova खोलें ↗</a>
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
           
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
-          <p className="editor-note">कहानी ऐप में बनेगी, वीडियो ClipNova में बनेगी। MP4 वापस ऐप में चुनकर Library में सेव करें।</p>
+          <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
+          <p className="editor-note">विषय लिखकर कहानी बनाएं; ClipNova बटन से वीडियो निर्माता खोलें। कहानी बनने पर ClipNova अपने-आप भी खुलेगा।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
