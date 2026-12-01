@@ -46,26 +46,23 @@ async function requestCartoonImage(_prompt) {
 
 /** Built-in family-friendly Hindi comedy fallback for when the optional story model is unavailable. */
 function makeFallbackComedyStory(idea) {
-  const topic = String(idea || "गाँव की मजेदार कहानी").trim().slice(0, 160);
+  const topic = String(idea || "मूषक और बागड़बिल्ला का रोमांच").trim().slice(0, 160);
+  const cast = "मुख्य हीरो मूषक: छोटा भूरा चूहा, नारंगी सुपरहीरो पोशाक; बागड़बिल्ला: ताकतवर ग्रे बिल्ली, सफेद चेहरा/छाती और बड़ी मूँछें। अतिथि कार्टून कलाकार: संजय दत्त, सनी देओल, धर्मेंद्र, रेखा, मलाइका अरोड़ा और मल्लिका शेरावत के स्पष्ट रूप से काल्पनिक, स्टाइलाइज़्ड कार्टून संस्करण। ये मनोरंजन हेतु काल्पनिक भूमिकाएँ हैं; वास्तविक व्यक्तियों के समर्थन या वास्तविक कथनों का संकेत नहीं।";
   const beats = [
-    ["सुबह की घोषणा", "मोहन बोला, आज मैं गाँव की सबसे बड़ी समस्या हल करूँगा।", "मोहन चौपाल में घोषणा करता है"],
-    ["पहला सवाल", "चिंटू बोला, समस्या क्या है? मोहन बोला, वही तो पता करना है।", "दो दोस्त चौपाल में बहस करते हैं"],
-    ["गलतफहमी", "गुड़िया ने समझा कि उनकी बकरी खो गई है और खोज शुरू कर दी।", "गुड़िया हाथ में डायरी लेकर आती है"],
-    ["घंटी का राज", "बकरी की घंटी बजी, पर आवाज़ मोहन की जेब से आई।", "मोहन की जेब से घंटी बजती है"],
-    ["सरपंच की पूछताछ", "सरपंच ने पूछा, घंटी जेब में क्यों? मोहन बोला, सुरक्षा में रखी है।", "सरपंच मोहन से सवाल करता है"],
-    ["उल्टा नक्शा", "चिंटू ने नक्शा बनाया, जिसमें गाँव की जगह समोसे की दुकान थी।", "चिंटू उल्टा नक्शा दिखाता है"],
-    ["खोज अभियान", "तीनों बकरी खोजते-खोजते हलवाई की दुकान पहुँच गए।", "तीनों दुकान के सामने दौड़ते हैं"],
-    ["बकरी मिली", "बकरी दुकान के पीछे आराम से पत्ते खा रही थी।", "बकरी दुकान के पीछे पत्ते खाती है"],
-    ["समोसे की चोरी", "मोहन ने आवाज़ लगाई तो बकरी चिंटू का समोसा लेकर भागी।", "बकरी समोसा लेकर भागती है और दोस्त पीछे दौड़ते हैं"],
-    ["हँसी वाला अंत", "सरपंच बोला, बकरी मिली या समोसा गया? सब हँस पड़े।", "सभी पात्र चौपाल पर हँसते हैं"]
+    ["हीरो की एंट्री", "मूषक बोला, आज इस मुसीबत को हम दोनों मिलकर सुलझाएँगे!", "मूषक और बागड़बिल्ला विषय से जुड़ी मुसीबत के सामने हीरो की तरह खड़े हैं"],
+    ["पहला मेहमान", "संजय दत्त का काल्पनिक कार्टून किरदार बोला, हिम्मत रखो, दिमाग भी लगाओ!", "संजय दत्त का स्टाइलाइज़्ड काल्पनिक कार्टून अतिथि दोनों हीरो को सलाह देता है"],
+    ["देसी दम", "सनी देओल का काल्पनिक कार्टून किरदार जोश से बोला, डरना मना है!", "सनी देओल का स्टाइलाइज़्ड काल्पनिक कार्टून अतिथि जोश के साथ मदद करता है"],
+    ["अनुभव की सीख", "धर्मेंद्र का काल्पनिक कार्टून किरदार मुस्कराकर एक मजेदार तरकीब बताता है।", "धर्मेंद्र का स्टाइलाइज़्ड काल्पनिक कार्टून अतिथि दोनों हीरो को तरकीब समझाता है"],
+    ["मजेदार मोड़", "रेखा, मलाइका अरोड़ा और मल्लिका शेरावत के काल्पनिक कार्टून किरदारों ने मिलकर पहेली का सुराग दिया!", "रेखा, मलाइका अरोड़ा और मल्लिका शेरावत के स्टाइलाइज़्ड काल्पनिक कार्टून अतिथि एक साथ सुराग दिखाते हैं"],
+    ["हीरो की जीत", "मूषक और बागड़बिल्ला ने मिलकर समस्या हल कर दी। सब हँस पड़े!", "मूषक और बागड़बिल्ला अपनी समझदारी से विषय वाली समस्या हल करते हैं और सभी अतिथि खुशी मनाते हैं"]
   ];
   return {
-    title: topic + " — गाँव की मजेदार कॉमेडी",
-    characterBible: "मोहन: पीली कमीज़, नीली पैंट; चिंटू: हरी कमीज़; गुड़िया: गुलाबी पोशाक; सरपंच: सफेद कुर्ता और पगड़ी। सभी दृश्य रंगीन 2D कार्टून शैली में।",
+    title: topic + " — मूषक और बागड़बिल्ला का कार्टून रोमांच",
+    characterBible: cast + " सभी दृश्य एक जैसे रंग, कपड़े और अनुपात वाले सिनेमैटिक 3D कार्टून रूप में।",
     scenes: beats.map((b) => ({
       visual: b[2] + "। कहानी का विषय: " + topic,
       dialogue: b[1],
-      imagePrompt: "Original family-friendly 2D Indian village cartoon. Consistent characters: Mohan in yellow shirt and blue pants, Chintu in green shirt, Gudiya in pink outfit, Sarpanch in white kurta and turban. Scene: " + b[2] + ". Bright colors, expressive faces, 16:9, no text, no watermark."
+      imagePrompt: "Family-friendly cinematic 3D cartoon scene. " + cast + " Keep the two heroes' designs consistent in every shot. Celebrity guest characters are fictional stylized cartoon depictions only, not photorealistic and not implying endorsement. Scene: " + b[2] + ". Expressive faces, colorful Indian setting, vertical 9:16 composition, no text, no watermark."
     }))
   };
 }
@@ -76,7 +73,7 @@ app.post("/api/ai-director", async (req, res) => {
   const idea = typeof req.body?.idea === "string" ? req.body.idea.trim() : "";
   if (!idea) return res.status(400).json({ error: "कहानी का विषय लिखें।" });
   if (idea.length > 1600) return res.status(400).json({ error: "विषय 1600 अक्षरों से छोटा रखें।" });
-  const system = "You are ChatGPT-style Hindi story writer for short AI cartoon videos. Reply in simple Hindi. Create an original family-friendly 30-to-60-second Hindi cartoon story, split into exactly 6 short scenes totalling about 45 seconds. Keep character names, clothes, colors, proportions and environment consistent across all scenes. Include a catchy Hindi title, character continuity sheet, and exactly 6 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
+  const system = "You are a Hindi story writer for family-friendly 30-to-60-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 6 short scenes totalling about 45 seconds. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 6 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
   try {
     let story;
     try {
