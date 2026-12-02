@@ -296,8 +296,13 @@ function App() {
 
   async function saveClipNovaLink() {
     const value = clipNovaLink.trim();
-    if (!(value.startsWith("https://") || value.startsWith("http://"))) {
-      setStatus("ClipNova से मिला पूरा वीडियो लिंक https:// से शुरू होना चाहिए।");
+    let parsed;
+    try { parsed = new URL(value); } catch (_) {
+      setStatus("पूरा डाउनलोड लिंक सही तरह पेस्ट करें।");
+      return;
+    }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+      setStatus("सुरक्षित डाउनलोड लिंक https:// से शुरू होना चाहिए।");
       return;
     }
     try {
@@ -309,6 +314,7 @@ function App() {
           kind: "link",
           name: "ClipNova वीडियो डाउनलोड लिंक",
           url: value,
+          note: "यह बाहरी डाउनलोड लिंक है; MP4 फ़ाइल डाउनलोड करके अलग से ऐप में जोड़ें।",
           savedAt: new Date().toISOString()
         });
         tx.oncomplete = resolve;
@@ -395,8 +401,8 @@ function App() {
       <h3>📁 मेरे सेव किए वीडियो ({savedVideos.length})</h3>
       {savedVideos.length === 0 ? <p>अभी कोई तैयार MP4 नहीं है।</p> : savedVideos.map(item => <div key={item.id} style={{ padding: "12px 0", borderTop: "1px solid #374151" }}>
         <strong>{item.name}</strong>
-        <small style={{ display: "block", opacity: 0.75 }}>{new Date(item.savedAt).toLocaleString("hi-IN")} · MP4</small>
-        {item.kind === "link" ? <><a href={item.url} target="_blank" rel="noreferrer" style={{display:"block",color:"#7dd3fc",margin:"12px 0"}}>⬇️ ClipNova वीडियो डाउनलोड लिंक खोलें ↗</a><button className="reset" onClick={()=>navigator.clipboard?.writeText(item.url)}>लिंक कॉपी करें</button></> : <><video controls playsInline preload="metadata" src={URL.createObjectURL(item.blob)} style={{ display: "block", width: "100%", maxHeight: 260, marginTop: 8 }} /><button onClick={() => sendToGallery(item)}>📲 मेरी अनुमति से Gallery में भेजें</button><button className="reset" onClick={() => downloadSavedVideo(item)}>⬇️ MP4 डाउनलोड करें</button></>}
+        <small style={{ display: "block", opacity: 0.75 }}>{new Date(item.savedAt).toLocaleString("hi-IN")} · {item.kind === "link" ? "डाउनलोड लिंक (MP4 अभी ऐप में सेव नहीं है)" : "MP4 वीडियो"}</small>
+        {item.kind === "link" ? <><p style={{color:"#fcd34d",fontSize:13}}>यह केवल डाउनलोड लिंक है, वीडियो फ़ाइल नहीं। लिंक खोलकर MP4 डाउनलोड करें और ऊपर दिए MP4 चुनने वाले विकल्प से Library में जोड़ें।</p><a href={item.url} target="_blank" rel="noopener noreferrer" style={{display:"block",color:"#7dd3fc",margin:"12px 0"}}>⬇️ ClipNova डाउनलोड लिंक खोलें ↗</a><button className="reset" onClick={()=>navigator.clipboard?.writeText(item.url)}>लिंक कॉपी करें</button></> : <><video controls playsInline preload="metadata" src={URL.createObjectURL(item.blob)} style={{ display: "block", width: "100%", maxHeight: 260, marginTop: 8 }} /><button onClick={() => sendToGallery(item)}>📲 मेरी अनुमति से Gallery में भेजें</button><button className="reset" onClick={() => downloadSavedVideo(item)}>⬇️ MP4 डाउनलोड करें</button></>}
         <button className="reset" onClick={async () => { await removeVideoFromLibrary(item.id); await refreshSavedVideos(); }}>हटाएँ</button>
       </div>)}
     </section>
