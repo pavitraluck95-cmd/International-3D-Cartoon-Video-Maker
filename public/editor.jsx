@@ -184,6 +184,7 @@ function App() {
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioUrl, setAudioUrl] = useState("");
   const [clipNovaLink, setClipNovaLink] = useState("");
+  const [clipNovaPrompt, setClipNovaPrompt] = useState("");
 
   useEffect(() => {
     const receive3d = async (event) => {
@@ -270,21 +271,30 @@ function App() {
 
   async function createWholeCartoon() {
     if (busy) return;
-    if (!(idea || "").trim()) { setStatus("पहले वीडियो का विषय लिखें।"); return; }
+    const selectedIdea = (idea || "").trim() || "मूषक और बागड़बिल्ला का आज का नया मजेदार रोमांच";
     setBusy(true);
     const clipWindow = window.open("about:blank", "_blank");
     setStatus("आपके विषय पर हिंदी कहानी लिखी जा रही है…");
     try {
       const response = await fetch(API_BASE + "/api/ai-director", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea: (idea || "").trim() })
+        body: JSON.stringify({ idea: selectedIdea })
       });
       const detail = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(detail.error || "कहानी नहीं बन पाई।");
       setStoryInfo(detail);
-      const script = [detail.title, detail.characterBible, ...(detail.scenes || []).map((scene, i) => (i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].filter(Boolean).join("\\n");
+      const script = [
+        "Create a complete 45-second vertical 9:16 Hindi animated cartoon short, not a slideshow.",
+        "MAIN HERO: मूषक — small brown mouse wearing an orange superhero outfit.",
+        "MAIN HERO: बागड़बिल्ला — strong grey cat with a white face and chest and a large moustache.",
+        "Keep both heroes visually consistent in every scene. Family-friendly Indian comedy/adventure, expressive motion, Hindi dialogue and narration.",
+        detail.title || "", detail.characterBible || "",
+        ...(detail.scenes || []).map((scene, i) => (i + 1) + ". दृश्य: " + scene.visual + " संवाद: " + scene.dialogue + (scene.imagePrompt ? " Visual prompt: " + scene.imagePrompt : ""))
+      ].filter(Boolean).join("\\n");
+      setClipNovaPrompt(script);
       setVoiceText(script);
-      setStatus("हिंदी कहानी तैयार है। इसे ClipNova में इस्तेमाल करें और वीडियो का डाउनलोड लिंक नीचे सेव करें।");
+      try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(script); } catch (_) {}
+      setStatus("कहानी और ClipNova निर्देश तैयार हैं। निर्देश कॉपी किए हैं—ClipNova में पेस्ट करके वीडियो बनाएँ।");
       const url = "https://clipnova.in/ai-cartoon-video-maker";
       if (clipWindow && !clipWindow.closed) clipWindow.location.href = url;
     } catch (error) {
@@ -338,10 +348,14 @@ function App() {
       setStatus("वीडियो 300 MB से बड़ी है। छोटी MP4 चुनें।"); return;
     }
     try {
-      setStatus("वीडियो ऐप की Library में सेव हो रही है…");
-      await saveVideoToLibrary(file, file.name || ("clipnova-"+Date.now()+".mp4"), 45);
+      const filename = file.name || ("clipnova-" + Date.now() + ".mp4");
+      setStatus("ClipNova की MP4 फोन की Gallery में सेव हो रही है…");
+      const gallerySaved = await saveMp4ToAndroidGallery(file, filename);
+      await saveVideoToLibrary(file, filename, 45);
       await refreshSavedVideos();
-      setStatus("🎉 ClipNova वीडियो आपकी ऐप Library में सेव हो गई। Gallery में भेजने के लिए Gallery बटन दबाएँ।");
+      setStatus(gallerySaved
+        ? "🎉 ClipNova MP4 फोन की Gallery में सेव हो गई है और ऐप में भी रखी गई है। अब YouTube पर अपलोड कर सकते हैं।"
+        : "ClipNova MP4 ऐप में सुरक्षित है। Gallery में भेजने के लिए नीचे Gallery बटन दबाएँ।");
       event.target.value = "";
     } catch (error) {
       setStatus("वीडियो Library में सेव नहीं हुई: "+(error.message || "त्रुटि"));
@@ -359,7 +373,7 @@ function App() {
       <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी तैयार करें</button>
       <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" style={{display:"block",marginTop:12,padding:"13px 18px",borderRadius:12,background:"#2563eb",color:"#fff",fontWeight:800,textDecoration:"none"}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
       <p style={{fontSize:13,color:"#cbd5e1"}}>कहानी बनने के बाद ClipNova अपने-आप खुलेगा। चाहें तो ऊपर दिए बटन से कभी भी ClipNova खोल सकते हैं।</p>
-      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={[storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n")} style={{width:"100%",minHeight:220}} /><button onClick={()=>navigator.clipboard?.writeText([storyInfo.title,storyInfo.characterBible,...(storyInfo.scenes||[]).map((scene,i)=>(i+1)+". "+scene.visual+" संवाद: "+scene.dialogue)].join("\\n"))}>कहानी कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova खोलें और वीडियो बनाएँ ↗</a>
+      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={clipNovaPrompt} style={{width:"100%",minHeight:260}} /><button onClick={async()=>{try{await navigator.clipboard.writeText(clipNovaPrompt);setStatus("पूरा ClipNova निर्देश कॉपी हो गया। इसे ClipNova में पेस्ट करें।");}catch(_){setStatus("निर्देश ऊपर दिख रहे हैं; टेक्स्ट को दबाकर कॉपी करें।");}}}>📋 पूरा ClipNova निर्देश कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova खोलें और वीडियो बनाएँ ↗</a>
         <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो बनने के बाद उसका डाउनलोड लिंक नीचे डालकर ऐप की Library में सेव करें।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="ClipNova वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
@@ -370,7 +384,7 @@ function App() {
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 लिंक Library में सेव करें</button>
       </div>
       <label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
-      <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके ऊपर चुनें। फिर वीडियो Library में सेव होगी; Gallery में आप खुद भेजेंगे।</p>
+      <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके यहाँ चुनें। APK में यह सीधे फोन की Gallery और ऐप Library—दोनों में सेव होगी।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
