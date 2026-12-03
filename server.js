@@ -28,6 +28,59 @@ app.use(express.static(publicDir));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, app: "International 3D Cartoon Video Maker" }));
 
+// Zhipu BigModel CogVideoX-Flash adapter. API key stays server-side in Render env vars.
+function bigModelKey() { return String(process.env.BIGMODEL_API_KEY || "").trim(); }
+app.get("/api/ai-video/provider", (_req, res) => {
+  res.json({ provider: "Zhipu CogVideoX-Flash", configured: Boolean(bigModelKey()), model: "cogvideox-flash", maxClipSeconds: 10, status: bigModelKey() ? "ready-to-test" : "needs-server-key" });
+});
+app.post("/api/ai-video/generate", async (req, res) => {
+  const key = bigModelKey();
+  if (!key) return res.status(503).json({ code: "BIGMODEL_KEY_MISSING", error: "CogVideoX का सुरक्षित API key अभी सर्वर में सेट नहीं है।" });
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  const imageUrl = typeof req.body?.image_url === "string" ? req.body.image_url.trim() : "";
+  const size = typeof req.body?.size === "string" ? req.body.size : "720x1280";
+  const allowedSizes = new Set(["720x480","960x1280","1024x1024","1280x720","1280x960","720x1280","1920x1080","1080x1920","2048x1080"]);
+  if ((!prompt && !imageUrl) || prompt.length > 512) return res.status(400).json({ error: "वीडियो prompt जरूरी है और 512 अक्षरों से छोटा होना चाहिए।" });
+  if (!allowedSizes.has(size)) return res.status(400).json({ error: "इस वीडियो का आकार समर्थित नहीं है।" });
+  if (imageUrl && (!/^https:\/\//i.test(imageUrl) || imageUrl.length > 4000)) return res.status(400).json({ error: "पहली तस्वीर का सुरक्षित HTTPS लिंक दें।" });
+  try {
+    const upstream = await fetch("https://open.bigmodel.cn/api/paas/v4/videos/generations", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "cogvideox-flash", prompt, ...(imageUrl ? { image_url: imageUrl } : {}), size, fps: 30 }),
+      signal: AbortSignal.timeout(45000)
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      console.error("CogVideoX submit failed:", upstream.status, JSON.stringify(data).slice(0, 1200));
+      return res.status(upstream.status === 429 ? 429 : 502).json({ error: upstream.status === 401 ? "CogVideoX API key अमान्य है।" : upstream.status === 429 ? "CogVideoX की मुफ्त सीमा/कतार अभी उपलब्ध नहीं है।" : "CogVideoX ने वीडियो अनुरोध स्वीकार नहीं किया।", providerStatus: upstream.status });
+    }
+    if (!data.id) return res.status(502).json({ error: "CogVideoX ने task ID नहीं लौटाई।" });
+    return res.status(202).json({ provider: "cogvideox-flash", taskId: String(data.id), taskStatus: data.task_status || "PROCESSING" });
+  } catch (error) {
+    console.error("CogVideoX submit error:", error?.name, error?.message);
+    return res.status(502).json({ error: "CogVideoX सेवा से संपर्क नहीं हो पाया।" });
+  }
+});
+app.get("/api/ai-video/status/:taskId", async (req, res) => {
+  const key = bigModelKey();
+  if (!key) return res.status(503).json({ code: "BIGMODEL_KEY_MISSING", error: "CogVideoX API key सर्वर में सेट नहीं है।" });
+  const taskId = String(req.params.taskId || "");
+  if (!/^[A-Za-z0-9_-]{6,160}$/.test(taskId)) return res.status(400).json({ error: "Task ID सही नहीं है।" });
+  try {
+    const upstream = await fetch("https://open.bigmodel.cn/api/paas/v4/async-result/" + encodeURIComponent(taskId), {
+      headers: { "Authorization": "Bearer " + key }, signal: AbortSignal.timeout(30000)
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(502).json({ error: "CogVideoX task status नहीं मिल पाया।", providerStatus: upstream.status });
+    const result = Array.isArray(data.video_result) ? data.video_result[0] : null;
+    return res.json({ taskId, taskStatus: data.task_status || "PROCESSING", videoUrl: data.task_status === "SUCCESS" && result?.url ? result.url : null, coverUrl: result?.cover_image_url || null, error: data.task_status === "FAIL" ? (data.error?.message || "वीडियो जनरेशन विफल हुई।") : null });
+  } catch (error) {
+    console.error("CogVideoX status error:", error?.name, error?.message);
+    return res.status(502).json({ error: "CogVideoX status जाँचने में नेटवर्क समस्या आई।" });
+  }
+});
+
 // No verified, cost-free AI video-generation API is currently connected.
 // Never redirect users to an external site or save a fake/local slideshow as AI video.
 app.post("/api/generate", (_req, res) => {
