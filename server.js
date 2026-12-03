@@ -70,7 +70,7 @@ app.post("/api/ai-director", async (req, res) => {
   const idea = typeof req.body?.idea === "string" ? req.body.idea.trim() : "";
   if (!idea) return res.status(400).json({ error: "कहानी का विषय लिखें।" });
   if (idea.length > 1600) return res.status(400).json({ error: "विषय 1600 अक्षरों से छोटा रखें।" });
-  const system = "You are a Hindi story writer for family-friendly 30-to-60-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 4 short scenes of 8 seconds each, totalling 32 seconds; the final assembled video is trimmed to 30 seconds. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 4 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
+  const system = "You are a Hindi story writer for family-friendly 30-to-60-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 3 short scenes of 10 seconds each, totalling exactly 30 seconds. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 4 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
   try {
     let story;
     try {
@@ -93,14 +93,14 @@ app.post("/api/ai-director", async (req, res) => {
       const lastBrace = cleaned.lastIndexOf("}");
       if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("Story AI did not return a JSON object");
       story = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-      if (!Array.isArray(story.scenes) || story.scenes.length !== 4) throw new Error("Story AI returned an incomplete 4-scene story");
+      if (!Array.isArray(story.scenes) || story.scenes.length !== 3) throw new Error("Story AI returned an incomplete 4-scene story");
     } catch (storyError) {
       console.error("Story AI unavailable; using built-in Hindi comedy fallback:", storyError && storyError.message);
       story = makeFallbackComedyStory(idea);
     }
-    const scenes = story.scenes.slice(0, 4).map((scene, i) => ({
+    const scenes = story.scenes.slice(0, 3).map((scene, i) => ({
       n: i + 1,
-      duration: 8,
+      duration: 10,
       visual: String(scene.visual || ""),
       dialogue: String(scene.dialogue || ""),
       imagePrompt: String(scene.imagePrompt || scene.visual || "").slice(0, 1800)
@@ -110,8 +110,8 @@ app.post("/api/ai-director", async (req, res) => {
       characterBible: String(story.characterBible || ""),
       scenes, imagesCreated: scenes.length, videosCreated: 0,
       durationSeconds: 30, storyComplete: true, videoComplete: false, complete: false,
-      warning: "चार Veo prompts तैयार हैं। Google Flow से clips डाउनलोड करनी होंगी; फिर ऐप उन्हें 30 सेकंड की MP4 में जोड़ेगा।",
-      message: "30 सेकंड की हिंदी कहानी और चार 8-सेकंड prompts तैयार हैं। Google Flow में clips बनाएँ और MP4 Library में जोड़ें।"
+      warning: "तीन Omni Flash 1.2 (360p) prompts तैयार हैं। Google Flow से तीन 10-सेकंड clips डाउनलोड करनी होंगी; ऐप उन्हें 30 सेकंड की MP4 में जोड़ेगा।",
+      message: "30 सेकंड की हिंदी कहानी और तीन 10-सेकंड Omni Flash 1.2 (360p) prompts तैयार हैं। Google Flow में clips बनाएँ और MP4 Library में जोड़ें।"
     });
   } catch (error) {
     console.error("2D AI movie pipeline error:", error && error.name, error && error.message);
@@ -135,15 +135,15 @@ function runFfmpeg(args) {
 }
 
 
-// Join five downloaded Flow MP4 clips. This is stitching, not AI generation.
+// Join three downloaded Flow MP4 clips. This is stitching, not AI generation.
 app.post("/api/merge-flow-clips", async (req, res) => {
   const clips = req.body && req.body.clips;
-  if (!Array.isArray(clips) || clips.length !== 4) return res.status(400).json({error:"ठीक चार MP4 क्लिप चुनें।"});
+  if (!Array.isArray(clips) || clips.length !== 3) return res.status(400).json({error:"ठीक तीन MP4 क्लिप चुनें।"});
   if (!ffmpegPath) return res.status(503).json({error:"वीडियो जोड़ने का इंजन उपलब्ध नहीं है।"});
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "flow-merge-"));
   try {
     const inputs=[]; let total=0;
-    for(let i=0;i<4;i++){
+    for(let i=0;i<3;i++){
       const m=String(clips[i]||"").match(/^data:video\/mp4;base64,([A-Za-z0-9+/=]+)$/);
       if(!m) throw new Error("क्लिप "+(i+1)+" MP4 नहीं है।");
       const data=Buffer.from(m[1],"base64"); total+=data.length;
@@ -155,7 +155,7 @@ app.post("/api/merge-flow-clips", async (req, res) => {
     await fs.writeFile(list,inputs.map(f=>"file '"+f.replace(/'/g,"'\\''")+"'").join("\n")+"\n");
     const output=path.join(dir,"joined.mp4");
     try { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-c","copy","-movflags","+faststart",output]); }
-    catch (_) { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-vf","scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","96k","-movflags","+faststart",output]); }
+    catch (_) { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-vf","scale=360:640:force_original_aspect_ratio=decrease,pad=360:640:(ow-iw)/2:(oh-ih)/2,fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","64k","-movflags","+faststart",output]); }
     const stat=await fs.stat(output); if(stat.size<50000) throw new Error("जुड़ी MP4 अधूरी बनी।");
     res.setHeader("Content-Type","video/mp4"); res.setHeader("Content-Length",stat.size);
     res.setHeader("Content-Disposition",'attachment; filename="international-3d-cartoon-30s.mp4"');
