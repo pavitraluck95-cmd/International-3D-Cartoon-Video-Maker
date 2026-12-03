@@ -172,7 +172,7 @@ function downloadSavedVideo(item) {
 function App() {
   const params = new URLSearchParams(window.location.search);
   const isOneClick = params.get("auto") === "1";
-  const [idea, setIdea] = useState(() => params.get("idea") || "");
+  const [idea, setIdea] = useState(() => params.get("idea") || "बागड़बिल्ले और मूषक की फाइट बॉक्सिंग रिंग में");
   const [autoStarted, setAutoStarted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("विषय → हिंदी कहानी → ClipNova वीडियो → ऐप की Library।");
@@ -369,26 +369,18 @@ function App() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ऐप के अंदर AI वीडियो इंजन उपलब्ध होने पर यहीं वीडियो बनेगी।"}</p>
       
       
-      <textarea value={idea} onChange={event => setIdea(event.target.value)} placeholder="वीडियो का विषय लिखें…" style={{width:"100%",minHeight:90,margin:"12px 0"}} />
-      <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी तैयार करें</button>
-      <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" style={{display:"block",marginTop:12,padding:"13px 18px",borderRadius:12,background:"#2563eb",color:"#fff",fontWeight:800,textDecoration:"none"}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>कहानी और Prompt अपने-आप तैयार होंगे। ClipNova में Generate आप दबाएँगे; फिर ChatGPT से Download तक मदद ले सकते हैं।</p>
-      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={clipNovaPrompt} style={{width:"100%",minHeight:260}} /><button onClick={async()=>{try{await navigator.clipboard.writeText(clipNovaPrompt);setStatus("पूरा ClipNova निर्देश कॉपी हो गया। इसे ClipNova में पेस्ट करें।");}catch(_){setStatus("निर्देश ऊपर दिख रहे हैं; टेक्स्ट को दबाकर कॉपी करें।");}}}>📋 पूरा ClipNova निर्देश कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova खोलें और वीडियो बनाएँ ↗</a>
+      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और Prompt तैयार हो रहे हैं…" : "🚀 ClipNova में Generate तक ले चलो"}</button>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>ऐप अपने-आप कहानी और पूरा Prompt तैयार करके ClipNova खोलेगी और Prompt कॉपी करेगी। वहाँ आपको सिर्फ Generate दबाना है।</p>
+      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>कहानी और वीडियो निर्देश तैयार करके कॉपी कर दिए गए हैं। ClipNova खुलने पर Prompt पेस्ट करके Generate दबाएँ।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
-          <h3 style={{marginTop:0}}>🤝 ChatGPT आपकी अगली स्टेप में मदद करेगा</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ClipNova में Prompt पेस्ट करें। Generate बटन आप दबाएँ। वीडियो तैयार होने पर इस चैट में वापस आकर लिखें “वीडियो बन गई”—ChatGPT आपको My Videos और Download MP4 तक रास्ता बताएगा।</p>
-          <button onClick={()=>setStatus("ClipNova में तैयार Prompt पेस्ट करें। 9:16 vertical और 45 seconds चुनें (यदि आपके प्लान में उपलब्ध हों), फिर Generate आप दबाएँ। अगर बटन न मिले तो ChatGPT में स्क्रीन का screenshot भेजें।")} style={{width:"100%",marginTop:6}}>▶️ Generate तक पहुँचने में मदद</button>
-          <button onClick={()=>setStatus("वीडियो बन गई? इस ChatGPT चैट में वापस जाएँ और लिखें: वीडियो बन गई। फिर ChatGPT आपको ClipNova के My Videos और Download MP4 तक कदम-दर-कदम बताएगा।")} style={{width:"100%",marginTop:8}}>⬇️ वीडियो बन गई — Download में मदद</button>
+          <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>Prompt क्लिपबोर्ड में कॉपी है। ClipNova में Prompt पेस्ट करें और Generate दबाएँ। वीडियो बनने के बाद MP4 डाउनलोड करें; फिर नीचे MP4 चुनकर ऐप की Library में रखें।</p>
         </section>
         <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
-      <div style={{marginTop:18,textAlign:"left"}}>
-        <label>ClipNova वीडियो का डाउनलोड लिंक ऐप में रखें:</label>
-        <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="https://... वीडियो डाउनलोड लिंक" style={{width:"100%",padding:12}} />
-        <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 लिंक Library में सेव करें</button>
-      </div>
+      
       <label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके यहाँ चुनें। ऐप इसे Library में रखेगी और APK सपोर्ट होने पर Gallery में भी सेव करेगी।</p>
     </section> : <>
@@ -403,7 +395,7 @@ function App() {
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
           <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
-          <p className="editor-note">विषय लिखकर कहानी बनाएं; ClipNova बटन से वीडियो निर्माता खोलें। कहानी बनने पर ClipNova अपने-आप भी खुलेगा।</p>
+          <p className="editor-note">एक टैप में कहानी और Prompt तैयार होंगे, ClipNova खुलेगा और Prompt कॉपी होगा। ClipNova में Generate आप दबाएँगे।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
