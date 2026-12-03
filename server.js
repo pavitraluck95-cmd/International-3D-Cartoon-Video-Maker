@@ -7,7 +7,7 @@ const sharp = require("sharp");
 const path = require("path");
 const app = express();
 const port = process.env.PORT || 3000;
-app.use(express.json({ limit: "50mb" }));
+app.use(express.json({ limit: "60mb" }));
 app.use((req, res, next) => {
   const origin = req.headers.origin || "";
   const allowed = ["capacitor://localhost", "http://localhost", "https://localhost", "https://international-3d-cartoon-video-maker.onrender.com"];
@@ -134,6 +134,39 @@ function runFfmpeg(args) {
     child.on("close", code => code === 0 ? resolve() : reject(new Error("MP4 encoder failed: " + err.slice(-3500))));
   });
 }
+
+
+// Join five downloaded Flow MP4 clips. This is stitching, not AI generation.
+app.post("/api/merge-flow-clips", async (req, res) => {
+  const clips = req.body && req.body.clips;
+  if (!Array.isArray(clips) || clips.length !== 5) return res.status(400).json({error:"ठीक पाँच MP4 क्लिप चुनें।"});
+  if (!ffmpegPath) return res.status(503).json({error:"वीडियो जोड़ने का इंजन उपलब्ध नहीं है।"});
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "flow-merge-"));
+  try {
+    const inputs=[]; let total=0;
+    for(let i=0;i<5;i++){
+      const m=String(clips[i]||"").match(/^data:video\/mp4;base64,([A-Za-z0-9+/=]+)$/);
+      if(!m) throw new Error("क्लिप "+(i+1)+" MP4 नहीं है।");
+      const data=Buffer.from(m[1],"base64"); total+=data.length;
+      if(data.length<10000) throw new Error("क्लिप "+(i+1)+" अधूरी है।");
+      if(total>44*1024*1024) throw new Error("पाँचों क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 चुनें।");
+      const f=path.join(dir,"clip-"+i+".mp4"); await fs.writeFile(f,data); inputs.push(f);
+    }
+    const list=path.join(dir,"clips.txt");
+    await fs.writeFile(list,inputs.map(f=>"file '"+f.replace(/'/g,"'\\''")+"'").join("\n")+"\n");
+    const output=path.join(dir,"joined.mp4");
+    try { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-c","copy","-movflags","+faststart",output]); }
+    catch (_) { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-vf","scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","96k","-movflags","+faststart",output]); }
+    const stat=await fs.stat(output); if(stat.size<50000) throw new Error("जुड़ी MP4 अधूरी बनी।");
+    res.setHeader("Content-Type","video/mp4"); res.setHeader("Content-Length",stat.size);
+    res.setHeader("Content-Disposition",'attachment; filename="international-3d-cartoon-40s.mp4"');
+    require("fs").createReadStream(output).pipe(res);
+    res.on("close",()=>fs.rm(dir,{recursive:true,force:true}).catch(()=>{}));
+  } catch(error) {
+    await fs.rm(dir,{recursive:true,force:true}).catch(()=>{});
+    if(!res.headersSent) res.status(400).json({error:error.message||"क्लिप नहीं जुड़ीं।"});
+  }
+});
 
 // Render a real H.264 MP4 from the ten storyboards; narration is muxed as AAC when supplied.
 app.post("/api/render-mp4", async (req, res) => {
