@@ -246,22 +246,8 @@ function App() {
       return;
     }
     setBusy(true);
-    const chatInstruction = [
-      "मेरे लिए International 3D Cartoon Video Maker के लिए ठीक 30 सेकंड का vertical 9:16 cinematic 3D cartoon तैयार करो।",
-      "मेरे विषय पर पूरी हिंदी कहानी और उपलब्ध मुफ्त AI वीडियो इंजन के हिसाब से prompts बनाओ। यदि Veo 3.1 Lite उपलब्ध हो तो 4 अलग-अलग 8 सेकंड के prompts बनाओ (कुल 32 सेकंड, अंतिम वीडियो 30 सेकंड trim होगी)। यदि कोई इंजन 10 सेकंड के clips देता हो तो 3 prompts बनाओ। इंजन का नाम, समर्थित duration और quality पहले जाँचो; unsupported setting मत लिखो। हर prompt में cinematic 3D animation, लगातार character consistency, हिंदी dialogue/voice, sound effects और background music माँगो।",
-      "मुख्य किरदार: मूषक = छोटा भूरा चूहा, नारंगी superhero outfit में; बागड़बिल्ला = मजबूत grey cat, सफेद चेहरा/छाती और बड़ी मूंछें।",
-      "Tom/Jerry जैसे नाम या copyrighted character imitation नहीं। परिवार के लिए सुरक्षित, असली character motion; slideshow/GIF नहीं।",
-      "कोई API key या paid plan नहीं। उपयोगकर्ता अपने खाते में उपलब्ध मुफ्त AI वीडियो इंजन में Generate और डाउनलोड करेगा; ऐप 3 या 4 MP4 क्लिप जोड़कर 30 सेकंड की MP4 बनाएगी। अंतिम MP4 ऐप Library में सेव होगी; Gallery export अलग manual बटन से ही होगा।",
-      "विषय: " + selectedIdea
-    ].join("\\n");
-    setStatus("ChatGPT के लिए आपका विषय तैयार है…");
-    try {
-      window.location.href = "https://chatgpt.com/?q=" + encodeURIComponent(chatInstruction);
-    } catch (error) {
-      setStatus("ChatGPT नहीं खुला। इस चैट में विषय लिखें; मैं कहानी और Google Flow के तीन prompts तैयार कर दूँगा।");
-    } finally {
-      setBusy(false);
-    }
+    setStatus("मूषक और बागड़बिल्ला की 3D कहानी, हिंदी आवाज़ और 30 सेकंड MP4 तैयार हो रही है…");
+    setShow3d(true);
   }
 
   async function saveClipNovaLink() {
@@ -340,12 +326,12 @@ function App() {
   return <div className="editor-app">
     {isOneClick ? <section style={{ padding: "32px 20px", textAlign: "center", maxWidth: 560, margin: "8vh auto" }}>
       <div style={{ fontSize: 48 }}>🎬</div>
-      <h2>अपनी AI कार्टून वीडियो बनाएँ</h2>
-      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ऐप के अंदर AI वीडियो इंजन उपलब्ध होने पर यहीं वीडियो बनेगी।"}</p>
+      <h2>अपनी 3D कार्टून वीडियो बनाएँ</h2>
+      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "बिल्ट-इन 3D एनिमेशन से 30 सेकंड की MP4 तैयार होगी।"}</p>
       
       
-      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🚀 ChatGPT से कहानी और 3 दृश्य तैयार करो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>ChatGPT तुम्हारे विषय के अनुसार उपलब्ध इंजन के prompts तैयार करेगा। इंजन के अनुसार 3 या 4 clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
+      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🎬 मेरी 30 सेकंड की 3D वीडियो तैयार करो"}</button>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>ऐप में मूषक और बागड़बिल्ला की 3D एनिमेशन रेंडर होगी, हिंदी आवाज़ जुड़ेगी और MP4 सीधे Library में सेव होगी। यह AI video-model output नहीं, built-in 3D animation है।</p>
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और तीन prompts मिलेंगे। Google Flow में तीनों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
@@ -383,7 +369,7 @@ function App() {
       </section>
     </>}
 
-    {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "मोहन और शरारती बकरी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
+    {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>📁 मेरे सेव किए वीडियो ({savedVideos.length})</h3>
       {savedVideos.length === 0 ? <p>अभी कोई तैयार MP4 नहीं है।</p> : savedVideos.map(item => <div key={item.id} style={{ padding: "12px 0", borderTop: "1px solid #374151" }}>
