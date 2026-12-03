@@ -184,6 +184,7 @@ function App() {
   const [audioUrl, setAudioUrl] = useState("");
   const [clipNovaLink, setClipNovaLink] = useState("");
   const [clipNovaPrompt, setClipNovaPrompt] = useState("");
+  const [providerPrompt, setProviderPrompt] = useState("");
 
   useEffect(() => {
     const receive3d = async (event) => {
@@ -235,6 +236,20 @@ function App() {
       }
     } catch (error) {
       setStatus(error.message || "Gallery में MP4 सेव नहीं हो पाई।");
+    }
+  }
+
+  async function startUtilMesh() {
+    const topic = (idea || "बागड़बिल्ला और मूषक का रोमांच").trim();
+    const prompt = "Create a high-quality cinematic 3D animated cartoon video in vertical 9:16 format. Original recurring characters: BagadBilla, a strong grey cat with a white face and chest and a large moustache; Mooshak, a small brown mouse wearing an orange superhero outfit. Keep both characters visually consistent. Story: " + topic + ". Show one clear action, expressive faces, smooth natural motion, cinematic camera movement, colorful Indian setting, family-friendly comedy/adventure. Hindi dialogue and natural Hindi voice if supported. No subtitles, no logos, no copyrighted characters.";
+    setProviderPrompt(prompt);
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(prompt);
+      setStatus("आपका AI वीडियो prompt कॉपी हो गया है। UtilMesh खुलेगा—वहाँ prompt पेस्ट करके वीडियो Generate करें।");
+      window.location.href = "https://utilmesh.com/tools/free-ai-video-generator";
+    } catch (_) {
+      setStatus("नीचे दिया prompt कॉपी करें, फिर UtilMesh खोलें।");
     }
   }
 
@@ -326,9 +341,10 @@ function App() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "बिल्ट-इन 3D एनिमेशन से 30 सेकंड की MP4 तैयार होगी।"}</p>
       
       
-      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🎬 मेरी 30 सेकंड की 3D वीडियो तैयार करो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>एक बटन दबाते ही 30 सेकंड की 3D एनिमेशन और हिंदी आवाज़ तैयार होकर MP4 ऐप की Library में सेव होगी। यह built-in 3D animation है, AI video-model output नहीं।</p>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो तैयार होते ही अपने आप Library में सेव होगी। Gallery में भेजना केवल आपके अलग बटन से होगा।</p>
+      <button onClick={startUtilMesh} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 असली AI वीडियो बनाएँ (UtilMesh)</button>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>यह बटन AI prompt कॉपी करके बिना API Key वाले वीडियो जनरेटर को खोलेगा। वहाँ Generate और MP4 डाउनलोड करना होगा; डाउनलोड की MP4 नीचे से ऐप Library में जोड़ें।</p>
+      {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:130,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt कॉपी करें</button></>}
+      <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो फ़ाइल ऐप की Library में रहेगी। Gallery में भेजना अलग manual बटन से होगा।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
@@ -339,9 +355,10 @@ function App() {
         <div className="director-actions">
           
           
-          <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
-          <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 Google Flow खोलें ↗</a>
-          <p className="editor-note">ChatGPT कहानी और उपलब्ध इंजन के prompts तैयार करेगा; वीडियो क्लिप चुने हुए इंजन में Generate होंगी।</p>
+          <button onClick={startUtilMesh}>🎬 असली AI वीडियो बनाएँ (UtilMesh)</button>
+          <a href="https://utilmesh.com/tools/free-ai-video-generator" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>UtilMesh खोलें ↗</a>
+          <p className="editor-note">बिना API Key वाला बाहरी AI जनरेटर। Generate और MP4 डाउनलोड बाहरी पेज पर होगा; MP4 नीचे ऐप Library में Import करें।</p>
+          {providerPrompt && <textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/>}
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
@@ -355,6 +372,11 @@ function App() {
     </>}
 
     {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
+    <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
+      <h3>⬇️ AI से डाउनलोड की MP4 ऐप में जोड़ें</h3>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>UtilMesh से डाउनलोड की गई MP4 चुनें। यह केवल ऐप की निजी Library में सेव होगी, फोन Gallery में अपने-आप नहीं जाएगी।</p>
+      <input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+    </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>📁 मेरे सेव किए वीडियो ({savedVideos.length})</h3>
       {savedVideos.length === 0 ? <p>अभी कोई तैयार MP4 नहीं है।</p> : savedVideos.map(item => <div key={item.id} style={{ padding: "12px 0", borderTop: "1px solid #374151" }}>
