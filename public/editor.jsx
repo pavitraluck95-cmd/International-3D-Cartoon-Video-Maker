@@ -240,25 +240,10 @@ function App() {
 
   async function createWholeCartoon() {
     if (busy) return;
-    const selectedIdea = (idea || "").trim() || "मूषक और बागड़बिल्ला की नई मजेदार हिंदी कहानी";
-    setBusy(true);
     setStoryInfo(null);
-    setStatus("ChatGPT निर्देशक 30 सेकंड की कहानी और चार 8-सेकंड के वीडियो prompts बना रहा है…");
-    try {
-      const response = await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/ai-director", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea: selectedIdea })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "कहानी तैयार नहीं हो पाई।");
-      if (!Array.isArray(data.scenes) || data.scenes.length !== 4) throw new Error("चारों वीडियो prompts नहीं मिले।");
-      setStoryInfo(data);
-      setStatus("कहानी तैयार है। चारों 8-सेकंड क्लिप Google Flow में बनाकर नीचे एक साथ चुनें; ऐप उन्हें 30 सेकंड की MP4 में जोड़कर Library में सेव करेगी।");
-    } catch (error) {
-      setStatus("कहानी तैयार नहीं हुई: " + (error.message || "कनेक्शन समस्या"));
-    } finally {
-      setBusy(false);
-    }
+    setBusy(true);
+    setStatus("आपकी 30 सेकंड की 3D कार्टून वीडियो और हिंदी आवाज़ अपने आप तैयार हो रही है…");
+    setShow3d(true);
   }
 
   async function saveClipNovaLink() {
@@ -342,7 +327,7 @@ function App() {
       
       
       <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🎬 मेरी 30 सेकंड की 3D वीडियो तैयार करो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>ऐप में मूषक और बागड़बिल्ला की 3D एनिमेशन रेंडर होगी, हिंदी आवाज़ जुड़ेगी और MP4 सीधे Library में सेव होगी। यह AI video-model output नहीं, built-in 3D animation है।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>एक बटन दबाते ही 30 सेकंड की 3D एनिमेशन और हिंदी आवाज़ तैयार होकर MP4 ऐप की Library में सेव होगी। यह built-in 3D animation है, AI video-model output नहीं।</p>
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><p>चारों दृश्य के prompts Google Flow में अलग-अलग इस्तेमाल करें। हर क्लिप 8 सेकंड की रखें।</p>{storyInfo.scenes.map((scene,index)=><section key={index} style={{marginTop:10,padding:12,border:"1px solid #475569",borderRadius:10}}><strong>क्लिप {index+1} · 8 सेकंड</strong><p>{scene.visual}</p><p style={{fontSize:13,color:"#bfdbfe"}}>{scene.dialogue}</p><textarea readOnly value={scene.imagePrompt} style={{width:"100%",minHeight:90,padding:10,marginTop:6}}/><button onClick={()=>{navigator.clipboard?.writeText(scene.imagePrompt);setStatus("क्लिप "+(index+1)+" का prompt कॉपी हो गया।")}} style={{marginTop:6}}>Prompt कॉपी करें</button></section>)}
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
