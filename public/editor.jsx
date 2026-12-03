@@ -174,7 +174,7 @@ function App() {
   const [idea, setIdea] = useState(() => params.get("idea") || "बागड़बिल्ले और मूषक की फाइट बॉक्सिंग रिंग में");
   const [autoStarted, setAutoStarted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("विषय → हिंदी कहानी → ClipNova वीडियो → ऐप की Library।");
+  const [status, setStatus] = useState("विषय → ChatGPT कहानी और 5 दृश्य → Google Flow वीडियो → ऐप की Library।");
   const [storyInfo, setStoryInfo] = useState(null);
   const [savedVideos, setSavedVideos] = useState([]);
   const [show3d, setShow3d] = useState(false);
@@ -248,16 +248,17 @@ function App() {
     setBusy(true);
     const chatInstruction = [
       "मेरे लिए International 3D Cartoon Video Maker के लिए 30-60 सेकंड का vertical 9:16 animated 3D cartoon तैयार करो।",
-      "मेरे विषय पर पूरी हिंदी कहानी, छोटे डायलॉग, scene-by-scene visual directions और ClipNova में सीधे paste करने योग्य final video prompt दो।",
+      "मेरे विषय पर पूरी हिंदी कहानी, छोटे हिंदी डायलॉग और scene-by-scene visual directions दो। Google Flow के Veo 3.1 Lite मॉडल के लिए ठीक 5 अलग-अलग prompts बनाओ; हर clip 8 सेकंड, 720p और vertical 9:16 हो ताकि कुल लक्ष्य 40 सेकंड बने। हर prompt में दोनों मुख्य किरदारों का पूरा समान character description दो ताकि उनका रूप हर clip में एक जैसा रहे।",
       "मुख्य किरदार: मूषक = छोटा भूरा चूहा, नारंगी superhero outfit में; बागड़बिल्ला = मजबूत grey cat, सफेद चेहरा/छाती और बड़ी मूंछें।",
       "Tom/Jerry जैसे नाम या copyrighted character imitation नहीं। परिवार के लिए सुरक्षित, असली character motion; slideshow/GIF नहीं।",
+      "कोई API key या paid plan नहीं। Flow में Generate और डाउनलोड उपयोगकर्ता स्वयं करेगा; अंतिम MP4 केवल ऐप की Library में सेव होगी। Gallery export अलग manual बटन से ही होगा।",
       "विषय: " + selectedIdea
     ].join("\\n");
     setStatus("ChatGPT के लिए आपका विषय तैयार है…");
     try {
       window.location.href = "https://chatgpt.com/?q=" + encodeURIComponent(chatInstruction);
     } catch (error) {
-      setStatus("ChatGPT नहीं खुला। इस चैट में अपना विषय लिखें; मैं कहानी और ClipNova prompt तैयार कर दूँगा।");
+      setStatus("ChatGPT नहीं खुला। इस चैट में विषय लिखें; मैं कहानी और Google Flow के पाँच prompts तैयार कर दूँगा।");
     } finally {
       setBusy(false);
     }
@@ -281,7 +282,7 @@ function App() {
         tx.objectStore("videos").put({
           id: "clipnova-link-" + Date.now(),
           kind: "link",
-          name: "ClipNova वीडियो डाउनलोड लिंक",
+          name: "Google Flow वीडियो डाउनलोड लिंक",
           url: value,
           note: "यह बाहरी डाउनलोड लिंक है; MP4 फ़ाइल डाउनलोड करके अलग से ऐप में जोड़ें।",
           savedAt: new Date().toISOString()
@@ -291,7 +292,7 @@ function App() {
       });
       db.close();
       await refreshSavedVideos();
-      setStatus("ClipNova वीडियो लिंक आपकी ऐप Library में सेव हो गया है।");
+      setStatus("Google Flow वीडियो लिंक आपकी ऐप Library में सेव हो गया है।");
     } catch (error) {
       setStatus("लिंक Library में सेव नहीं हुआ: " + (error.message || "त्रुटि"));
     }
@@ -301,20 +302,17 @@ function App() {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     if (!file.type.includes("video") && !file.name.toLowerCase().endsWith(".mp4")) {
-      setStatus("कृपया ClipNova से डाउनलोड की गई MP4 वीडियो चुनें।"); return;
+      setStatus("कृपया Google Flow से डाउनलोड की गई अंतिम MP4 वीडियो चुनें।"); return;
     }
     if (file.size > 300 * 1024 * 1024) {
       setStatus("वीडियो 300 MB से बड़ी है। छोटी MP4 चुनें।"); return;
     }
     try {
-      const filename = file.name || ("clipnova-" + Date.now() + ".mp4");
-      setStatus("ClipNova की MP4 फोन की Gallery में सेव हो रही है…");
-      const gallerySaved = await saveMp4ToAndroidGallery(file, filename);
-      await saveVideoToLibrary(file, filename, 45);
+      const filename = file.name || ("google-flow-" + Date.now() + ".mp4");
+      setStatus("Google Flow की MP4 ऐप की Library में सेव हो रही है…");
+      await saveVideoToLibrary(file, filename, 40);
       await refreshSavedVideos();
-      setStatus(gallerySaved
-        ? "🎉 ClipNova MP4 फोन की Gallery में सेव हो गई है और ऐप में भी रखी गई है। अब YouTube पर अपलोड कर सकते हैं।"
-        : "ClipNova MP4 ऐप में सुरक्षित है। Gallery में भेजने के लिए नीचे Gallery बटन दबाएँ।");
+      setStatus("🎉 वीडियो केवल ऐप की Library में सेव हो गई है। Gallery में भेजने के लिए अलग manual बटन दबाएँ।");
       event.target.value = "";
     } catch (error) {
       setStatus("वीडियो Library में सेव नहीं हुई: "+(error.message || "त्रुटि"));
@@ -328,12 +326,12 @@ function App() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ऐप के अंदर AI वीडियो इंजन उपलब्ध होने पर यहीं वीडियो बनेगी।"}</p>
       
       
-      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और Prompt तैयार हो रहे हैं…" : "🚀 ClipNova में Generate तक ले चलो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>यह आपके विषय के साथ ChatGPT खोलेगा। ChatGPT कहानी और ClipNova prompt तैयार करेगा।</p>
-      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>कहानी और वीडियो निर्देश तैयार करके कॉपी कर दिए गए हैं। ClipNova खुलने पर Prompt पेस्ट करके Generate दबाएँ।</p>
+      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 5 दृश्य तैयार हो रहे हैं…" : "🚀 ChatGPT से कहानी और 5 दृश्य तैयार करो"}</button>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>ChatGPT तुम्हारे विषय पर पाँच अलग-अलग 8 सेकंड के Veo 3.1 Lite prompts तैयार करेगा। फिर Google Flow में clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
+      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और पाँच prompts मिलेंगे। Google Flow में पाँचों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>Prompt क्लिपबोर्ड में कॉपी है। ClipNova में Prompt पेस्ट करें और Generate दबाएँ। वीडियो बनने के बाद MP4 डाउनलोड करें; फिर नीचे MP4 चुनकर ऐप की Library में रखें।</p>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले पाँच prompts को Google Flow में अलग-अलग चलाएँ। पाँचों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
         </section>
         <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
@@ -341,20 +339,20 @@ function App() {
       </div>}
       
       <label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
-      <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके यहाँ चुनें। ऐप इसे Library में रखेगी और APK सपोर्ट होने पर Gallery में भी सेव करेगी।</p>
+      <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
-        <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" className="back-link" aria-label="ClipNova वीडियो निर्माता खोलें">🎬 ClipNova खोलें ↗</a>
+        <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" aria-label="Google Flow खोलें">🎬 Google Flow खोलें ↗</a>
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
           
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
-          <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
-          <p className="editor-note">आपका विषय ChatGPT में खुलेगा। ChatGPT कहानी और ClipNova prompt तैयार करेगा।</p>
+          <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 Google Flow खोलें ↗</a>
+          <p className="editor-note">ChatGPT विषय से कहानी और पाँच prompts तैयार करेगा; Google Flow में clips Generate होंगी।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
@@ -373,7 +371,7 @@ function App() {
       {savedVideos.length === 0 ? <p>अभी कोई तैयार MP4 नहीं है।</p> : savedVideos.map(item => <div key={item.id} style={{ padding: "12px 0", borderTop: "1px solid #374151" }}>
         <strong>{item.name}</strong>
         <small style={{ display: "block", opacity: 0.75 }}>{new Date(item.savedAt).toLocaleString("hi-IN")} · {item.kind === "link" ? "डाउनलोड लिंक (MP4 अभी ऐप में सेव नहीं है)" : "MP4 वीडियो"}</small>
-        {item.kind === "link" ? <><p style={{color:"#fcd34d",fontSize:13}}>यह केवल डाउनलोड लिंक है, वीडियो फ़ाइल नहीं। लिंक खोलकर MP4 डाउनलोड करें और ऊपर दिए MP4 चुनने वाले विकल्प से Library में जोड़ें।</p><a href={item.url} target="_blank" rel="noopener noreferrer" style={{display:"block",color:"#7dd3fc",margin:"12px 0"}}>⬇️ ClipNova डाउनलोड लिंक खोलें ↗</a><button className="reset" onClick={()=>navigator.clipboard?.writeText(item.url)}>लिंक कॉपी करें</button></> : <><video controls playsInline preload="metadata" src={URL.createObjectURL(item.blob)} style={{ display: "block", width: "100%", maxHeight: 260, marginTop: 8 }} /><button onClick={() => sendToGallery(item)}>📲 मेरी अनुमति से Gallery में भेजें</button><button className="reset" onClick={() => downloadSavedVideo(item)}>⬇️ MP4 डाउनलोड करें</button></>}
+        {item.kind === "link" ? <><p style={{color:"#fcd34d",fontSize:13}}>यह केवल डाउनलोड लिंक है, वीडियो फ़ाइल नहीं। लिंक खोलकर MP4 डाउनलोड करें और ऊपर दिए MP4 चुनने वाले विकल्प से Library में जोड़ें।</p><a href={item.url} target="_blank" rel="noopener noreferrer" style={{display:"block",color:"#7dd3fc",margin:"12px 0"}}>⬇️ Google Flow डाउनलोड लिंक खोलें ↗</a><button className="reset" onClick={()=>navigator.clipboard?.writeText(item.url)}>लिंक कॉपी करें</button></> : <><video controls playsInline preload="metadata" src={URL.createObjectURL(item.blob)} style={{ display: "block", width: "100%", maxHeight: 260, marginTop: 8 }} /><button onClick={() => sendToGallery(item)}>📲 मेरी अनुमति से Gallery में भेजें</button><button className="reset" onClick={() => downloadSavedVideo(item)}>⬇️ MP4 डाउनलोड करें</button></>}
         <button className="reset" onClick={async () => { await removeVideoFromLibrary(item.id); await refreshSavedVideos(); }}>हटाएँ</button>
       </div>)}
     </section>
