@@ -308,7 +308,7 @@ function App() {
     try{
       const clips=[];
       for(const file of files) clips.push(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("क्लिप पढ़ी नहीं गई।"));r.readAsDataURL(file);}));
-      const response=await fetch("/api/merge-flow-clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clips})});
+      const response=await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/merge-flow-clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clips})});
       if(!response.ok){let d={};try{d=await response.json();}catch(_){}throw new Error(d.error||"क्लिप जोड़ने में समस्या आई।");}
       const blob=await response.blob();if(!blob.type.includes("video"))throw new Error("MP4 नहीं मिली।");
       await saveVideoToLibrary(blob,"international-3d-cartoon-"+Date.now()+".mp4",40);
