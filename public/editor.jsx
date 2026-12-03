@@ -248,7 +248,7 @@ function App() {
     setBusy(true);
     const chatInstruction = [
       "मेरे लिए International 3D Cartoon Video Maker के लिए 30-60 सेकंड का vertical 9:16 animated 3D cartoon तैयार करो।",
-      "मेरे विषय पर पूरी हिंदी कहानी, छोटे हिंदी डायलॉग और scene-by-scene visual directions दो। Google Flow के Veo 3.1 Lite मॉडल के लिए ठीक 5 अलग-अलग prompts बनाओ; हर clip 8 सेकंड, 720p और vertical 9:16 हो ताकि कुल लक्ष्य 40 सेकंड बने। हर prompt में दोनों मुख्य किरदारों का पूरा समान character description दो ताकि उनका रूप हर clip में एक जैसा रहे।",
+      "मेरे विषय पर पूरी हिंदी कहानी, छोटे हिंदी डायलॉग और scene-by-scene visual directions दो। Google Flow के Veo 3.1 Lite मॉडल के लिए ठीक 4 अलग-अलग prompts बनाओ; हर clip 8 सेकंड, 720p और vertical 9:16 हो ताकि कुल 32 सेकंड बने और ऐप अंतिम MP4 को 30 सेकंड पर trim करे। हर prompt में दोनों मुख्य किरदारों का पूरा समान character description दो ताकि उनका रूप हर clip में एक जैसा रहे।",
       "मुख्य किरदार: मूषक = छोटा भूरा चूहा, नारंगी superhero outfit में; बागड़बिल्ला = मजबूत grey cat, सफेद चेहरा/छाती और बड़ी मूंछें।",
       "Tom/Jerry जैसे नाम या copyrighted character imitation नहीं। परिवार के लिए सुरक्षित, असली character motion; slideshow/GIF नहीं।",
       "कोई API key या paid plan नहीं। Flow में Generate और डाउनलोड उपयोगकर्ता स्वयं करेगा; अंतिम MP4 केवल ऐप की Library में सेव होगी। Gallery export अलग manual बटन से ही होगा।",
@@ -299,20 +299,20 @@ function App() {
   }
 
 
-  async function mergeFiveFlowClips(event) {
+  async function mergeFourFlowClips(event) {
     const files=Array.from(event.target.files||[]);
-    if(files.length!==5){setStatus("ठीक पाँच Veo/Flow MP4 क्लिप एक साथ चुनें।");return;}
+    if(files.length!==4){setStatus("ठीक चार Veo/Flow MP4 क्लिप एक साथ चुनें।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
     if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("पाँचों क्लिप कुल 44 MB से बड़ी हैं। Flow से छोटे MP4 डाउनलोड करें।");return;}
-    setBusy(true);setStatus("पाँचों क्लिप जोड़कर MP4 बनाई जा रही है…");
+    setBusy(true);setStatus("चारों क्लिप जोड़कर 30 सेकंड की MP4 बनाई जा रही है…");
     try{
       const clips=[];
       for(const file of files) clips.push(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("क्लिप पढ़ी नहीं गई।"));r.readAsDataURL(file);}));
       const response=await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/merge-flow-clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clips})});
       if(!response.ok){let d={};try{d=await response.json();}catch(_){}throw new Error(d.error||"क्लिप जोड़ने में समस्या आई।");}
       const blob=await response.blob();if(!blob.type.includes("video"))throw new Error("MP4 नहीं मिली।");
-      await saveVideoToLibrary(blob,"international-3d-cartoon-"+Date.now()+".mp4",40);
-      await refreshSavedVideos();setStatus("🎉 पाँचों क्लिप जुड़ गईं और MP4 ऐप की Library में सेव हो गई।");event.target.value="";
+      await saveVideoToLibrary(blob,"international-3d-cartoon-"+Date.now()+".mp4",30);
+      await refreshSavedVideos();setStatus("🎉 30 सेकंड की MP4 ऐप की Library में सेव हो गई।");event.target.value="";
     }catch(error){setStatus("वीडियो नहीं जुड़ी: "+error.message);}finally{setBusy(false);}
   }
 
@@ -356,7 +356,7 @@ function App() {
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
       
-      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ पाँच Veo क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>Flow से पाँच 8-सेकंड MP4 क्लिप डाउनलोड करें और एक साथ चुनें। ऐप उन्हें जोड़कर MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFiveFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ पाँच Veo क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>Flow से पाँच 8-सेकंड MP4 क्लिप डाउनलोड करें और एक साथ चुनें। ऐप उन्हें जोड़कर MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFourFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
     </section> : <>
       <header className="editor-header">
@@ -370,7 +370,7 @@ function App() {
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
           <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 Google Flow खोलें ↗</a>
-          <p className="editor-note">ChatGPT विषय से कहानी और पाँच prompts तैयार करेगा; Google Flow में clips Generate होंगी।</p>
+          <p className="editor-note">ChatGPT विषय से कहानी और चार prompts तैयार करेगा; Google Flow में clips Generate होंगी।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
