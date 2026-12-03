@@ -174,7 +174,7 @@ function App() {
   const [idea, setIdea] = useState(() => params.get("idea") || "बागड़बिल्ले और मूषक की फाइट बॉक्सिंग रिंग में");
   const [autoStarted, setAutoStarted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("विषय → ChatGPT कहानी और 5 दृश्य → Google Flow वीडियो → ऐप की Library।");
+  const [status, setStatus] = useState("विषय → ChatGPT कहानी और 4 दृश्य → Google Flow वीडियो → 30 सेकंड MP4 → ऐप की Library।");
   const [storyInfo, setStoryInfo] = useState(null);
   const [savedVideos, setSavedVideos] = useState([]);
   const [show3d, setShow3d] = useState(false);
@@ -303,7 +303,7 @@ function App() {
     const files=Array.from(event.target.files||[]);
     if(files.length!==4){setStatus("ठीक चार Veo/Flow MP4 क्लिप एक साथ चुनें।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
-    if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("पाँचों क्लिप कुल 44 MB से बड़ी हैं। Flow से छोटे MP4 डाउनलोड करें।");return;}
+    if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("चारों क्लिप कुल 44 MB से बड़ी हैं। Flow से छोटे MP4 डाउनलोड करें।");return;}
     setBusy(true);setStatus("चारों क्लिप जोड़कर 30 सेकंड की MP4 बनाई जा रही है…");
     try{
       const clips=[];
@@ -344,12 +344,12 @@ function App() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "ऐप के अंदर AI वीडियो इंजन उपलब्ध होने पर यहीं वीडियो बनेगी।"}</p>
       
       
-      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 5 दृश्य तैयार हो रहे हैं…" : "🚀 ChatGPT से कहानी और 5 दृश्य तैयार करो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>ChatGPT तुम्हारे विषय पर पाँच अलग-अलग 8 सेकंड के Veo 3.1 Lite prompts तैयार करेगा। फिर Google Flow में clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
-      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और पाँच prompts मिलेंगे। Google Flow में पाँचों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
+      <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🚀 ChatGPT से कहानी और 4 दृश्य तैयार करो"}</button>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>ChatGPT तुम्हारे विषय पर चार अलग-अलग 8 सेकंड के Veo 3.1 Lite prompts तैयार करेगा। फिर Google Flow में clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
+      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और चार prompts मिलेंगे। Google Flow में चारों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले पाँच prompts को Google Flow में अलग-अलग चलाएँ। पाँचों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले पाँच prompts को Google Flow में अलग-अलग चलाएँ। चारों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
         </section>
         <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
