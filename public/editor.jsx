@@ -258,7 +258,7 @@ function App() {
     try {
       window.location.href = "https://chatgpt.com/?q=" + encodeURIComponent(chatInstruction);
     } catch (error) {
-      setStatus("ChatGPT नहीं खुला। इस चैट में विषय लिखें; मैं कहानी और Google Flow के पाँच prompts तैयार कर दूँगा।");
+      setStatus("ChatGPT नहीं खुला। इस चैट में विषय लिखें; मैं कहानी और Google Flow के चार prompts तैयार कर दूँगा।");
     } finally {
       setBusy(false);
     }
@@ -328,7 +328,7 @@ function App() {
     try {
       const filename = file.name || ("google-flow-" + Date.now() + ".mp4");
       setStatus("Google Flow की MP4 ऐप की Library में सेव हो रही है…");
-      await saveVideoToLibrary(file, filename, 40);
+      await saveVideoToLibrary(file, filename, 30);
       await refreshSavedVideos();
       setStatus("🎉 वीडियो केवल ऐप की Library में सेव हो गई है। Gallery में भेजने के लिए अलग manual बटन दबाएँ।");
       event.target.value = "";
@@ -349,14 +349,14 @@ function App() {
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और चार prompts मिलेंगे। Google Flow में चारों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले पाँच prompts को Google Flow में अलग-अलग चलाएँ। चारों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले चार prompts को Google Flow में अलग-अलग चलाएँ। चारों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
         </section>
         <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
       
-      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ पाँच Veo क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>Flow से पाँच 8-सेकंड MP4 क्लिप डाउनलोड करें और एक साथ चुनें। ऐप उन्हें जोड़कर MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFourFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ चार Veo क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>Flow से चार 8-सेकंड MP4 क्लिप डाउनलोड करें और एक साथ चुनें। ऐप उन्हें जोड़कर MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFourFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
     </section> : <>
       <header className="editor-header">
