@@ -298,7 +298,7 @@ function App() {
 
   async function mergeFlowClips(event) {
     const files=Array.from(event.target.files||[]);
-    if(files.length!==3 && files.length!==4){setStatus("इस इंजन के अनुसार 3 या 4 MP4 क्लिप एक साथ चुनें।");return;}
+    if(files.length!==4){setStatus("30 सेकंड की वीडियो के लिए चारों 8-सेकंड MP4 क्लिप एक साथ चुनें।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
     if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("सभी क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 क्लिप चुनें।");return;}
     setBusy(true);setStatus("क्लिप जोड़कर पूरी 30 सेकंड की MP4 बनाई जा रही है…");
@@ -348,12 +348,12 @@ function App() {
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
           <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले prompts को चुने हुए AI वीडियो इंजन में अलग-अलग चलाएँ। 3 या 4 clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
         </section>
-        <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
+        <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे केवल अपनी Library में सेव करेगी। Gallery में भेजना अलग manual विकल्प है।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
       
-      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ तीन Flow क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>अपने उपलब्ध मुफ्त AI वीडियो इंजन से 3 या 4 MP4 क्लिप डाउनलोड करें (जैसे Veo 3.1 Lite के 4 × 8 सेकंड)। सभी क्लिप चुनें; ऐप उन्हें जोड़कर 30 सेकंड की MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ चार Flow क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>चार 8-सेकंड MP4 क्लिप डाउनलोड करें। चारों को क्रम से एक साथ चुनें; ऐप आखिरी क्लिप को जरूरत के अनुसार trim करके 30 सेकंड की MP4 बनाएगी और केवल ऐप की Library में सेव करेगी। कुल आकार 44 MB तक। Gallery में भेजने का विकल्प अलग और manual है।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
     </section> : <>
       <header className="editor-header">
