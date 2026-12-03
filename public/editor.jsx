@@ -174,7 +174,7 @@ function App() {
   const [idea, setIdea] = useState(() => params.get("idea") || "बागड़बिल्ले और मूषक की फाइट बॉक्सिंग रिंग में");
   const [autoStarted, setAutoStarted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("विषय → ChatGPT कहानी और 3 दृश्य → Google Flow Omni Flash 1.2 (360p) → 30 सेकंड MP4 → ऐप की Library।");
+  const [status, setStatus] = useState("विषय → ChatGPT कहानी → उपलब्ध AI वीडियो इंजन → 30 सेकंड MP4 → ऐप की Library।");
   const [storyInfo, setStoryInfo] = useState(null);
   const [savedVideos, setSavedVideos] = useState([]);
   const [show3d, setShow3d] = useState(false);
@@ -248,10 +248,10 @@ function App() {
     setBusy(true);
     const chatInstruction = [
       "मेरे लिए International 3D Cartoon Video Maker के लिए ठीक 30 सेकंड का vertical 9:16 cinematic 3D cartoon तैयार करो।",
-      "मेरे विषय पर पूरी हिंदी कहानी और ठीक 3 अलग-अलग scene prompts बनाओ। Google Flow में Omni Flash 1.2 मॉडल, 360p resolution, vertical 9:16 और हर clip ठीक 10 सेकंड चुनना है। तीनों क्लिप मिलकर ठीक 30 सेकंड होंगी। हर prompt में साफ cinematic 3D animation, लगातार character consistency, Hindi dialogue, natural Hindi voice, sound effects और background music माँगो। एक ही scene में पूरा 10 सेकंड का action हो; हर clip के लिए अलग prompt दो।",
+      "मेरे विषय पर पूरी हिंदी कहानी और उपलब्ध मुफ्त AI वीडियो इंजन के हिसाब से prompts बनाओ। यदि Veo 3.1 Lite उपलब्ध हो तो 4 अलग-अलग 8 सेकंड के prompts बनाओ (कुल 32 सेकंड, अंतिम वीडियो 30 सेकंड trim होगी)। यदि कोई इंजन 10 सेकंड के clips देता हो तो 3 prompts बनाओ। इंजन का नाम, समर्थित duration और quality पहले जाँचो; unsupported setting मत लिखो। हर prompt में cinematic 3D animation, लगातार character consistency, हिंदी dialogue/voice, sound effects और background music माँगो।",
       "मुख्य किरदार: मूषक = छोटा भूरा चूहा, नारंगी superhero outfit में; बागड़बिल्ला = मजबूत grey cat, सफेद चेहरा/छाती और बड़ी मूंछें।",
       "Tom/Jerry जैसे नाम या copyrighted character imitation नहीं। परिवार के लिए सुरक्षित, असली character motion; slideshow/GIF नहीं।",
-      "कोई API key या paid plan नहीं। Google Flow में Generate और डाउनलोड उपयोगकर्ता स्वयं करेगा; ऐप तीन MP4 क्लिप जोड़कर 30 सेकंड की MP4 बनाएगी। अंतिम MP4 ऐप Library में सेव होगी; Gallery export अलग manual बटन से ही होगा।",
+      "कोई API key या paid plan नहीं। उपयोगकर्ता अपने खाते में उपलब्ध मुफ्त AI वीडियो इंजन में Generate और डाउनलोड करेगा; ऐप 3 या 4 MP4 क्लिप जोड़कर 30 सेकंड की MP4 बनाएगी। अंतिम MP4 ऐप Library में सेव होगी; Gallery export अलग manual बटन से ही होगा।",
       "विषय: " + selectedIdea
     ].join("\\n");
     setStatus("ChatGPT के लिए आपका विषय तैयार है…");
@@ -299,12 +299,12 @@ function App() {
   }
 
 
-  async function mergeThreeFlowClips(event) {
+  async function mergeFlowClips(event) {
     const files=Array.from(event.target.files||[]);
-    if(files.length!==3){setStatus("ठीक तीन Google Flow Omni Flash 1.2 MP4 क्लिप एक साथ चुनें।");return;}
+    if(files.length!==3 && files.length!==4){setStatus("इस इंजन के अनुसार 3 या 4 MP4 क्लिप एक साथ चुनें।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
-    if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("तीनों क्लिप कुल 44 MB से बड़ी हैं। Flow से 360p MP4 डाउनलोड करें।");return;}
-    setBusy(true);setStatus("तीनों 360p क्लिप जोड़कर 30 सेकंड की MP4 बनाई जा रही है…");
+    if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("सभी क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 क्लिप चुनें।");return;}
+    setBusy(true);setStatus("क्लिप जोड़कर पूरी 30 सेकंड की MP4 बनाई जा रही है…");
     try{
       const clips=[];
       for(const file of files) clips.push(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("क्लिप पढ़ी नहीं गई।"));r.readAsDataURL(file);}));
@@ -345,18 +345,18 @@ function App() {
       
       
       <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🚀 ChatGPT से कहानी और 3 दृश्य तैयार करो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>ChatGPT तुम्हारे विषय पर तीन अलग-अलग 10 सेकंड के Omni Flash 1.2 prompts तैयार करेगा। फिर Google Flow में clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>ChatGPT तुम्हारे विषय के अनुसार उपलब्ध इंजन के prompts तैयार करेगा। इंजन के अनुसार 3 या 4 clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और तीन prompts मिलेंगे। Google Flow में तीनों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले तीन prompts को Google Flow में अलग-अलग चलाएँ। तीनों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले prompts को चुने हुए AI वीडियो इंजन में अलग-अलग चलाएँ। 3 या 4 clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
         </section>
         <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
       
-      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ तीन Flow क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>Flow में Omni Flash 1.2 + 360p चुनकर तीन 10-सेकंड MP4 क्लिप डाउनलोड करें और एक साथ चुनें। ऐप उन्हें जोड़कर 30 सेकंड की MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeThreeFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ तीन Flow क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>अपने उपलब्ध मुफ्त AI वीडियो इंजन से 3 या 4 MP4 क्लिप डाउनलोड करें (जैसे Veo 3.1 Lite के 4 × 8 सेकंड)। सभी क्लिप चुनें; ऐप उन्हें जोड़कर 30 सेकंड की MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
     </section> : <>
       <header className="editor-header">
@@ -370,7 +370,7 @@ function App() {
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
           <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 Google Flow खोलें ↗</a>
-          <p className="editor-note">ChatGPT विषय से कहानी और तीन 10-सेकंड Omni Flash 1.2 (360p) prompts तैयार करेगा; Google Flow में clips Generate होंगी।</p>
+          <p className="editor-note">ChatGPT कहानी और उपलब्ध इंजन के prompts तैयार करेगा; वीडियो क्लिप चुने हुए इंजन में Generate होंगी।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
