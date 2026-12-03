@@ -139,12 +139,12 @@ function runFfmpeg(args) {
 // Join five downloaded Flow MP4 clips. This is stitching, not AI generation.
 app.post("/api/merge-flow-clips", async (req, res) => {
   const clips = req.body && req.body.clips;
-  if (!Array.isArray(clips) || clips.length !== 5) return res.status(400).json({error:"ठीक पाँच MP4 क्लिप चुनें।"});
+  if (!Array.isArray(clips) || clips.length !== 4) return res.status(400).json({error:"ठीक चार MP4 क्लिप चुनें।"});
   if (!ffmpegPath) return res.status(503).json({error:"वीडियो जोड़ने का इंजन उपलब्ध नहीं है।"});
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "flow-merge-"));
   try {
     const inputs=[]; let total=0;
-    for(let i=0;i<5;i++){
+    for(let i=0;i<4;i++){
       const m=String(clips[i]||"").match(/^data:video\/mp4;base64,([A-Za-z0-9+/=]+)$/);
       if(!m) throw new Error("क्लिप "+(i+1)+" MP4 नहीं है।");
       const data=Buffer.from(m[1],"base64"); total+=data.length;
@@ -155,11 +155,11 @@ app.post("/api/merge-flow-clips", async (req, res) => {
     const list=path.join(dir,"clips.txt");
     await fs.writeFile(list,inputs.map(f=>"file '"+f.replace(/'/g,"'\\''")+"'").join("\n")+"\n");
     const output=path.join(dir,"joined.mp4");
-    try { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-c","copy","-movflags","+faststart",output]); }
-    catch (_) { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-vf","scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","96k","-movflags","+faststart",output]); }
+    try { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-c","copy","-movflags","+faststart",output]); }
+    catch (_) { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-vf","scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","96k","-movflags","+faststart",output]); }
     const stat=await fs.stat(output); if(stat.size<50000) throw new Error("जुड़ी MP4 अधूरी बनी।");
     res.setHeader("Content-Type","video/mp4"); res.setHeader("Content-Length",stat.size);
-    res.setHeader("Content-Disposition",'attachment; filename="international-3d-cartoon-40s.mp4"');
+    res.setHeader("Content-Disposition",'attachment; filename="international-3d-cartoon-30s.mp4"');
     require("fs").createReadStream(output).pipe(res);
     res.on("close",()=>fs.rm(dir,{recursive:true,force:true}).catch(()=>{}));
   } catch(error) {
