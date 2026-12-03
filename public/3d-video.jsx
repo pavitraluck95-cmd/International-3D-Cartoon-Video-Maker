@@ -5,7 +5,7 @@ import * as THREE from "three";
 const API = "https://international-3d-cartoon-video-maker.onrender.com";
 const params = new URLSearchParams(window.location.search);
 const IDEA = (params.get("idea") || "मोहन और शरारती बकरी").trim().slice(0, 140);
-const SCRIPT = `बागड़बिल्ला: मूषक, आज गाँव में सबसे बड़ा हीरो मैं हूँ!\nमूषक: हीरो हो तो पहले ये बताओ, तुम्हारी मूँछ उलटी क्यों है?\nबागड़बिल्ला: अरे! ये तो मेरी शाही मूँछ है। अब देखना मेरा कमाल!\nमूषक: संभलकर बागड़बिल्ले, सामने केले का छिलका पड़ा है!\nबागड़बिल्ला: अरे बाप रे! मेरी शाही चाल फिसल गई!\nमूषक: हा हा! ताकत से नहीं, अक्ल से जीत होती है।\nबागड़बिल्ला: मान गया दोस्त, आज तू ही असली हीरो है!`;
+const SCRIPT = `बागड़बिल्ला: मूषक, आज हमारा मिशन है — ${IDEA}!\nमूषक: चिंता मत करो दोस्त, हम मिलकर इसे पूरा करेंगे।\nबागड़बिल्ला: पहले मैं अपनी ताकत दिखाता हूँ!\nमूषक: और मैं अपनी फुर्ती और अक्ल!\nबागड़बिल्ला: अरे वाह, हमारी जोड़ी ने कमाल कर दिया!\nमूषक: दोस्ती और हिम्मत से हर मुश्किल आसान है।\nबागड़बिल्ला: आज की जीत हम दोनों की है!`;
 function wait(ms){return new Promise(r=>setTimeout(r,ms));}
 async function makeVoice(){
   if(!window.AndroidTTS?.synthesize) throw new Error("इस APK में हिंदी आवाज़ की सुविधा उपलब्ध नहीं है।");
@@ -124,23 +124,23 @@ function buildScene(mount){
   let raf=0,start=0;
   const animate=now=>{
     if(!start)start=now;const t=(now-start)/1000;
-    const running=(t<7)||(t>14&&t<21);
+    const running=(t<6)||(t>14&&t<21); const boxing=t>=7&&t<14; const victory=t>=22;
     cat.root.position.x=-.9+Math.sin(t*.55)*.42;
     cat.root.position.y=running?Math.abs(Math.sin(t*8))*.09:(t>21?Math.abs(Math.sin(t*3))*.08:0);
     cat.root.rotation.y=t>7&&t<14?.28:Math.sin(t*.5)*.06;
     cat.head.rotation.z=Math.sin(t*2.2)*.045;
     cat.mouth.scale.y=.15+(t>2&&t<26?Math.abs(Math.sin(t*7))*.42:.03);
     cat.legs[0].rotation.x=running?Math.sin(t*8)*.62:0;cat.legs[1].rotation.x=running?-Math.sin(t*8)*.62:0;
-    cat.arms[0].rotation.x=running?-Math.sin(t*8)*.42:(t>7&&t<14?-.8:Math.sin(t*2)*.18);
-    cat.arms[1].rotation.x=running?Math.sin(t*8)*.42:(t>21?-.85:-.18);
+    cat.arms[0].rotation.x=running?-Math.sin(t*8)*.42:(boxing?-.95+Math.sin(t*9)*.32:(victory?-.9:Math.sin(t*2)*.18));
+    cat.arms[1].rotation.x=running?Math.sin(t*8)*.42:(boxing?-.85-Math.sin(t*9)*.32:(victory?-.95:-.18));
     mouse.root.position.x=1.25+Math.sin(t*.72+1)*.28;
     mouse.root.position.y=(t>9&&t<14?Math.abs(Math.sin(t*7))*.28:Math.abs(Math.sin(t*2.8))*.045);
     mouse.root.rotation.y=t>9&&t<14?-.35:Math.sin(t*1.6)*.1;
     mouse.head.rotation.z=Math.sin(t*3)*.06;
     mouse.mouth.scale.y=.14+(t>4&&t<28?Math.abs(Math.sin(t*8+1))*.38:.02);
     mouse.legs[0].rotation.x=running?Math.sin(t*8+1)*.5:0;mouse.legs[1].rotation.x=running?-Math.sin(t*8+1)*.5:0;
-    mouse.arms[0].rotation.z=t>9&&t<14?.8:Math.sin(t*3)*.22;
-    mouse.arms[1].rotation.z=t>21?-.9:Math.sin(t*3+1)*.22;
+    mouse.arms[0].rotation.z=boxing?.85+Math.sin(t*10)*.38:(victory?.95:Math.sin(t*3)*.22);
+    mouse.arms[1].rotation.z=victory?-.95:(boxing?-.8-Math.sin(t*10)*.3:Math.sin(t*3+1)*.22);
     renderer.render(scene,camera);raf=requestAnimationFrame(animate);
   };
   raf=requestAnimationFrame(animate);
@@ -182,11 +182,11 @@ function App(){
   finally{setBusy(false);}
  }
  return <main style={{maxWidth:760,margin:"auto",padding:16,color:"#fff",fontFamily:"system-ui"}}>
- <a href="/editor.html" style={{color:"#ffd36c"}}>← मुख्य वीडियो मेकर</a><h2>🎭 बागड़बिल्ला–मूषक 3D MP4</h2>
- <p style={{color:"#b9c6dc"}}>इसमें बागड़बिल्ला बिल्ली और मूषक चूहा गाँव में दौड़ेंगे, बात करेंगे और मजेदार हरकतें करेंगे। यह 30 सेकंड का परीक्षण है।</p>
+ <a href="/editor.html" style={{color:"#ffd36c"}}>← मुख्य वीडियो मेकर</a><h2>🎭 बागड़बिल्ला–मूषक 3D कार्टून</h2>
+ <p style={{color:"#b9c6dc"}}>इसमें बागड़बिल्ला बिल्ली और मूषक चूहा गाँव में दौड़ेंगे, बात करेंगे और मजेदार हरकतें करेंगे। यह 30 सेकंड की बिल्ट-इन 3D एनिमेशन है; बाहरी AI video model नहीं।</p>
  <div ref={host} style={{width:"100%",aspectRatio:"9/16",maxWidth:360,margin:"0 auto",borderRadius:14,overflow:"hidden",border:"1px solid #43516b"}}/>
  <p style={{color:"#ffe1a0",lineHeight:1.6}}>{status}</p>
- <button disabled={busy||!scene.current} onClick={create} style={{width:"100%",padding:15,borderRadius:12,border:0,background:busy?"#596579":"#16a085",color:"#fff",fontSize:16,fontWeight:800}}>{busy?"कृपया प्रतीक्षा करें…":"🎬 3D हिंदी MP4 बनाएं (30 सेकंड)"}</button>
+ <button disabled={busy||!scene.current} onClick={create} style={{width:"100%",padding:15,borderRadius:12,border:0,background:busy?"#596579":"#16a085",color:"#fff",fontSize:16,fontWeight:800}}>{busy?"कृपया प्रतीक्षा करें…":"🎬 30 सेकंड की 3D MP4 बनाएं"}</button>
  <p style={{fontSize:12,color:"#9eacc3"}}>वीडियो 360×640 (9:16) में बनता है। यह फोन पर चलने वाला 3D रेंडर बैकअप है। यह बाहरी AI वीडियो नहीं है और सटीक लिप-सिंक नहीं करता।</p>
  </main>;
 }
