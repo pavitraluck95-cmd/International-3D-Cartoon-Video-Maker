@@ -349,7 +349,7 @@ function App() {
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>ChatGPT से कहानी और तीन prompts मिलेंगे। Google Flow में तीनों clips बनाकर अंतिम MP4 यहाँ Library में जोड़ें।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले चार prompts को Google Flow में अलग-अलग चलाएँ। तीनों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले तीन prompts को Google Flow में अलग-अलग चलाएँ। तीनों clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
         </section>
         <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
         <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
@@ -370,7 +370,7 @@ function App() {
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
           <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 Google Flow खोलें ↗</a>
-          <p className="editor-note">ChatGPT विषय से कहानी और चार prompts तैयार करेगा; Google Flow में clips Generate होंगी।</p>
+          <p className="editor-note">ChatGPT विषय से कहानी और तीन 10-सेकंड Omni Flash 1.2 (360p) prompts तैयार करेगा; Google Flow में clips Generate होंगी।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
