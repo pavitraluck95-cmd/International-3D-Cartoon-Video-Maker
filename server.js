@@ -71,7 +71,7 @@ app.post("/api/ai-director", async (req, res) => {
   const idea = typeof req.body?.idea === "string" ? req.body.idea.trim() : "";
   if (!idea) return res.status(400).json({ error: "कहानी का विषय लिखें।" });
   if (idea.length > 1600) return res.status(400).json({ error: "विषय 1600 अक्षरों से छोटा रखें।" });
-  const system = "You are a Hindi story writer for family-friendly 30-to-60-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 5 short scenes of 8 seconds each, totalling about 40 seconds. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 6 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
+  const system = "You are a Hindi story writer for family-friendly 30-to-60-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 5 short scenes of 8 seconds each, totalling about 40 seconds. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 5 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
   try {
     let story;
     try {
@@ -94,7 +94,7 @@ app.post("/api/ai-director", async (req, res) => {
       const lastBrace = cleaned.lastIndexOf("}");
       if (firstBrace < 0 || lastBrace <= firstBrace) throw new Error("Story AI did not return a JSON object");
       story = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-      if (!Array.isArray(story.scenes) || story.scenes.length !== 6) throw new Error("Story AI returned an incomplete 6-scene story");
+      if (!Array.isArray(story.scenes) || story.scenes.length !== 5) throw new Error("Story AI returned an incomplete 6-scene story");
     } catch (storyError) {
       console.error("Story AI unavailable; using built-in Hindi comedy fallback:", storyError && storyError.message);
       story = makeFallbackComedyStory(idea);
