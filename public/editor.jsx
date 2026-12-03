@@ -243,13 +243,13 @@ function App() {
     const topic = (idea || "बागड़बिल्ला और मूषक का रोमांच").trim();
     const prompt = "Create a high-quality cinematic 3D animated cartoon video in vertical 9:16 format. Original recurring characters: BagadBilla, a strong grey cat with a white face and chest and a large moustache; Mooshak, a small brown mouse wearing an orange superhero outfit. Keep both characters visually consistent. Story: " + topic + ". Show one clear action, expressive faces, smooth natural motion, cinematic camera movement, colorful Indian setting, family-friendly comedy/adventure. Hindi dialogue and natural Hindi voice if supported. No subtitles, no logos, no copyrighted characters.";
     setProviderPrompt(prompt);
+    const popup = window.open("https://utilmesh.com/tools/free-ai-video-generator", "_blank");
     try {
       if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(prompt);
-      setStatus("आपका AI वीडियो prompt कॉपी हो गया है। UtilMesh खुलेगा—वहाँ prompt पेस्ट करके वीडियो Generate करें।");
-      window.location.href = "https://utilmesh.com/tools/free-ai-video-generator";
+      setStatus("Prompt कॉपी हो गया। UtilMesh के खुले पेज में पेस्ट करें। अगर “Too many requests” आए, तो मुफ्त क्षमता व्यस्त है—कुछ देर बाद Generate दोबारा दबाएँ।");
     } catch (_) {
-      setStatus("नीचे दिया prompt कॉपी करें, फिर UtilMesh खोलें।");
+      setStatus(popup ? "UtilMesh खुल गया। नीचे दिख रहे Prompt को कॉपी करके वहाँ पेस्ट करें।" : "नीचे दिख रहे Prompt को कॉपी करें और UtilMesh खोलें।");
     }
   }
 
@@ -375,6 +375,7 @@ function App() {
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>⬇️ AI से डाउनलोड की MP4 ऐप में जोड़ें</h3>
       <p style={{fontSize:13,color:"#cbd5e1"}}>UtilMesh से डाउनलोड की गई MP4 चुनें। यह केवल ऐप की निजी Library में सेव होगी, फोन Gallery में अपने-आप नहीं जाएगी।</p>
+      <p style={{fontSize:13,color:"#fbbf24",marginTop:8}}>ध्यान दें: UtilMesh की मुफ्त जनरेशन साझा क्षमता पर निर्भर है। “Too many requests” आए तो ऐप इसे बायपास नहीं कर सकती; कुछ देर बाद उसी पेज पर Generate फिर दबाएँ।</p>
       <input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
     </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
