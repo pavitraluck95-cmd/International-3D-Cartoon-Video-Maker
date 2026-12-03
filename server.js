@@ -52,8 +52,7 @@ function makeFallbackComedyStory(idea) {
     ["हीरो की एंट्री", "मूषक बोला, बागड़बिल्ला भाई, आज मिलकर मुसीबत सुलझाते हैं!", "मूषक और बागड़बिल्ला कहानी की चुनौती के सामने हीरो की तरह खड़े हैं"],
     ["मुसीबत का सामना", "बागड़बिल्ला बोला, ताकत के साथ अक्ल भी लगानी पड़ेगी!", "दोनों हीरो चुनौती को ध्यान से देखते और योजना बनाते हैं"],
     ["जबरदस्त एक्शन", "मूषक बोला, मेरी छोटी-सी तरकीब देख!", "मूषक फुर्ती से एक मजेदार और सुरक्षित तरकीब आजमाता है, बागड़बिल्ला मदद करता है"],
-    ["मजेदार मोड़", "अरे! ये तो हमारी सोच से भी आसान निकला!", "योजना में अप्रत्याशित मजेदार मोड़ आता है और दोनों दोस्त हँसते हैं"],
-    ["जीत और सीख", "दोस्ती और समझदारी से हर मुश्किल आसान!", "मूषक और बागड़बिल्ला मिलकर समस्या हल करते हैं और खुशी मनाते हैं"]
+    ["मजेदार जीत", "दोस्ती और समझदारी से हर मुश्किल आसान!", "योजना में अप्रत्याशित मजेदार मोड़ आता है और दोनों दोस्त मिलकर समस्या हल करते हैं"]
   ];  return {
     title: topic + " — मूषक और बागड़बिल्ला का कार्टून रोमांच",
     characterBible: cast + " सभी दृश्य एक जैसे रंग, कपड़े और अनुपात वाले सिनेमैटिक 3D कार्टून रूप में।",
@@ -110,9 +109,9 @@ app.post("/api/ai-director", async (req, res) => {
       title: String(story.title || idea).slice(0, 100),
       characterBible: String(story.characterBible || ""),
       scenes, imagesCreated: scenes.length, videosCreated: 0,
-      durationSeconds: 45, storyComplete: true, videoComplete: false, complete: false,
-      warning: "कहानी और पाँच Veo prompts तैयार हैं। Google Flow में clips बनाकर MP4 ऐप में जोड़ें।",
-      message: "40 सेकंड की हिंदी कहानी और पाँच 8-सेकंड prompts तैयार हैं। Google Flow में clips बनाएँ और MP4 Library में जोड़ें।"
+      durationSeconds: 30, storyComplete: true, videoComplete: false, complete: false,
+      warning: "चार Veo prompts तैयार हैं। Google Flow से clips डाउनलोड करनी होंगी; फिर ऐप उन्हें 30 सेकंड की MP4 में जोड़ेगा।",
+      message: "30 सेकंड की हिंदी कहानी और चार 8-सेकंड prompts तैयार हैं। Google Flow में clips बनाएँ और MP4 Library में जोड़ें।"
     });
   } catch (error) {
     console.error("2D AI movie pipeline error:", error && error.name, error && error.message);
@@ -149,7 +148,7 @@ app.post("/api/merge-flow-clips", async (req, res) => {
       if(!m) throw new Error("क्लिप "+(i+1)+" MP4 नहीं है।");
       const data=Buffer.from(m[1],"base64"); total+=data.length;
       if(data.length<10000) throw new Error("क्लिप "+(i+1)+" अधूरी है।");
-      if(total>44*1024*1024) throw new Error("पाँचों क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 चुनें।");
+      if(total>44*1024*1024) throw new Error("चारों क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 चुनें।");
       const f=path.join(dir,"clip-"+i+".mp4"); await fs.writeFile(f,data); inputs.push(f);
     }
     const list=path.join(dir,"clips.txt");
