@@ -328,18 +328,7 @@ function App() {
       
       <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और 4 दृश्य तैयार हो रहे हैं…" : "🎬 मेरी 30 सेकंड की 3D वीडियो तैयार करो"}</button>
       <p style={{fontSize:13,color:"#cbd5e1"}}>एक बटन दबाते ही 30 सेकंड की 3D एनिमेशन और हिंदी आवाज़ तैयार होकर MP4 ऐप की Library में सेव होगी। यह built-in 3D animation है, AI video-model output नहीं।</p>
-      {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><p>चारों दृश्य के prompts Google Flow में अलग-अलग इस्तेमाल करें। हर क्लिप 8 सेकंड की रखें।</p>{storyInfo.scenes.map((scene,index)=><section key={index} style={{marginTop:10,padding:12,border:"1px solid #475569",borderRadius:10}}><strong>क्लिप {index+1} · 8 सेकंड</strong><p>{scene.visual}</p><p style={{fontSize:13,color:"#bfdbfe"}}>{scene.dialogue}</p><textarea readOnly value={scene.imagePrompt} style={{width:"100%",minHeight:90,padding:10,marginTop:6}}/><button onClick={()=>{navigator.clipboard?.writeText(scene.imagePrompt);setStatus("क्लिप "+(index+1)+" का prompt कॉपी हो गया।")}} style={{marginTop:6}}>Prompt कॉपी करें</button></section>)}
-        <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
-          <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
-          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ChatGPT से मिले prompts को चुने हुए AI वीडियो इंजन में अलग-अलग चलाएँ। 3 या 4 clips डाउनलोड करके एडिटर में जोड़ें और अंतिम MP4 नीचे चुनकर ऐप की Library में सेव करें।</p>
-        </section>
-        <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे केवल अपनी Library में सेव करेगी। Gallery में भेजना अलग manual विकल्प है।</p>
-        <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
-        <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
-      </div>}
-      
-      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ चार Flow क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>चार 8-सेकंड MP4 क्लिप डाउनलोड करें। चारों को क्रम से एक साथ चुनें; ऐप आखिरी क्लिप को जरूरत के अनुसार trim करके 30 सेकंड की MP4 बनाएगी और केवल ऐप की Library में सेव करेगी। कुल आकार 44 MB तक। Gallery में भेजने का विकल्प अलग और manual है।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
-      <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो तैयार होते ही अपने आप Library में सेव होगी। Gallery में भेजना केवल आपके अलग बटन से होगा।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
