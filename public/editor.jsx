@@ -372,10 +372,16 @@ function App() {
       <textarea value={idea} onChange={event => setIdea(event.target.value)} placeholder="वीडियो का विषय लिखें…" style={{width:"100%",minHeight:90,margin:"12px 0"}} />
       <button onClick={createWholeCartoon} style={{ padding: "14px 22px", borderRadius: 12, fontWeight: 800 }}>✍️ कहानी तैयार करें</button>
       <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" style={{display:"block",marginTop:12,padding:"13px 18px",borderRadius:12,background:"#2563eb",color:"#fff",fontWeight:800,textDecoration:"none"}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>कहानी बनने के बाद ClipNova अपने-आप खुलेगा। चाहें तो ऊपर दिए बटन से कभी भी ClipNova खोल सकते हैं।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>कहानी और Prompt अपने-आप तैयार होंगे। ClipNova में Generate आप दबाएँगे; फिर ChatGPT से Download तक मदद ले सकते हैं।</p>
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>{storyInfo.characterBible}</p><textarea readOnly value={clipNovaPrompt} style={{width:"100%",minHeight:260}} /><button onClick={async()=>{try{await navigator.clipboard.writeText(clipNovaPrompt);setStatus("पूरा ClipNova निर्देश कॉपी हो गया। इसे ClipNova में पेस्ट करें।");}catch(_){setStatus("निर्देश ऊपर दिख रहे हैं; टेक्स्ट को दबाकर कॉपी करें।");}}}>📋 पूरा ClipNova निर्देश कॉपी करें</button><a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noreferrer" style={{display:"block",marginTop:12,color:"#7dd3fc"}}>ClipNova खोलें और वीडियो बनाएँ ↗</a>
-        <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो बनने के बाद उसका डाउनलोड लिंक नीचे डालकर ऐप की Library में सेव करें।</p>
-        <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="ClipNova वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
+        <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
+          <h3 style={{marginTop:0}}>🤝 ChatGPT आपकी अगली स्टेप में मदद करेगा</h3>
+          <p style={{fontSize:13,color:"#dbeafe",lineHeight:1.6}}>ClipNova में Prompt पेस्ट करें। Generate बटन आप दबाएँ। वीडियो तैयार होने पर इस चैट में वापस आकर लिखें “वीडियो बन गई”—ChatGPT आपको My Videos और Download MP4 तक रास्ता बताएगा।</p>
+          <button onClick={()=>setStatus("ClipNova में तैयार Prompt पेस्ट करें। 9:16 vertical और 45 seconds चुनें (यदि आपके प्लान में उपलब्ध हों), फिर Generate आप दबाएँ। अगर बटन न मिले तो ChatGPT में स्क्रीन का screenshot भेजें।")} style={{width:"100%",marginTop:6}}>▶️ Generate तक पहुँचने में मदद</button>
+          <button onClick={()=>setStatus("वीडियो बन गई? इस ChatGPT चैट में वापस जाएँ और लिखें: वीडियो बन गई। फिर ChatGPT आपको ClipNova के My Videos और Download MP4 तक कदम-दर-कदम बताएगा।")} style={{width:"100%",marginTop:8}}>⬇️ वीडियो बन गई — Download में मदद</button>
+        </section>
+        <p style={{fontSize:13,color:"#cbd5e1"}}>MP4 डाउनलोड करने के बाद नीचे चुनें। ऐप इसे Library में जोड़ेगी और Gallery में सेव करने की कोशिश करेगी।</p>
+        <input value={clipNovaLink} onChange={e=>setClipNovaLink(e.target.value)} placeholder="वैकल्पिक: वीडियो डाउनलोड लिंक यहाँ पेस्ट करें" style={{width:"100%",padding:12,marginTop:8}} />
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
       <div style={{marginTop:18,textAlign:"left"}}>
@@ -384,7 +390,7 @@ function App() {
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 लिंक Library में सेव करें</button>
       </div>
       <label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
-      <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके यहाँ चुनें। APK में यह सीधे फोन की Gallery और ऐप Library—दोनों में सेव होगी।</p>
+      <p style={{ color: "#aebbd0", fontSize: 13 }}>ClipNova से MP4 डाउनलोड करके यहाँ चुनें। ऐप इसे Library में रखेगी और APK सपोर्ट होने पर Gallery में भी सेव करेगी।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
