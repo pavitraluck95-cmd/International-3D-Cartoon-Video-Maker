@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 const VIDEO_DB_NAME = "international-2d-video-library";
-const API_BASE = "https://international-3d-cartoon-video-maker.onrender.com";
 
 function openVideoLibrary() {
   return new Promise((resolve, reject) => {
@@ -224,36 +223,6 @@ function App() {
 
 
 
-  async function generateAiVoice() {
-    if (audioBusy) return;
-    if (!voiceText.trim()) {
-      setStatus("पहले AI आवाज़ के लिए हिंदी संवाद लिखें।");
-      return;
-    }
-    setAudioBusy(true);
-    setStatus("Kokoro AI हिंदी आवाज़ तैयार कर रहा है…");
-    try {
-      const response = await fetch(API_BASE + "/api/ai-audio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: voiceText.trim(), voice: voiceId, speed: 1, lang: "hi" })
-      });
-      if (!response.ok) {
-        const detail = await response.json().catch(() => ({}));
-        throw new Error(detail.error || "AI आवाज़ नहीं बन पाई।");
-      }
-      const blob = await response.blob();
-      if (!blob.size || !blob.type.includes("audio")) throw new Error("AI सेवा से वैध ऑडियो नहीं मिला।");
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
-      const url = URL.createObjectURL(blob);
-      setAudioUrl(url);
-      setStatus("🎙️ AI हिंदी आवाज़ तैयार है। सुनें या MP3 डाउनलोड करें।");
-    } catch (error) {
-      setStatus("AI आवाज़ नहीं बन पाई: " + (error.message || "सेवा अस्थायी रूप से व्यस्त है।"));
-    } finally {
-      setAudioBusy(false);
-    }
-  }
 
   async function sendToGallery(item) {
     try {
@@ -271,38 +240,28 @@ function App() {
 
   async function createWholeCartoon() {
     if (busy) return;
-    const selectedIdea = (idea || "").trim() || "मूषक और बागड़बिल्ला का आज का नया मजेदार रोमांच";
+    const selectedIdea = (idea || "").trim();
+    if (!selectedIdea) {
+      setStatus("पहले वीडियो का विषय लिखें।");
+      return;
+    }
     setBusy(true);
-    const clipWindow = window.open("about:blank", "_blank");
-    setStatus("आपके विषय पर हिंदी कहानी लिखी जा रही है…");
+    const chatInstruction = [
+      "मेरे लिए International 3D Cartoon Video Maker के लिए 30-60 सेकंड का vertical 9:16 animated 3D cartoon तैयार करो।",
+      "मेरे विषय पर पूरी हिंदी कहानी, छोटे डायलॉग, scene-by-scene visual directions और ClipNova में सीधे paste करने योग्य final video prompt दो।",
+      "मुख्य किरदार: मूषक = छोटा भूरा चूहा, नारंगी superhero outfit में; बागड़बिल्ला = मजबूत grey cat, सफेद चेहरा/छाती और बड़ी मूंछें।",
+      "Tom/Jerry जैसे नाम या copyrighted character imitation नहीं। परिवार के लिए सुरक्षित, असली character motion; slideshow/GIF नहीं।",
+      "विषय: " + selectedIdea
+    ].join("\\n");
+    setStatus("ChatGPT के लिए आपका विषय तैयार है…");
     try {
-      const response = await fetch(API_BASE + "/api/ai-director", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea: selectedIdea })
-      });
-      const detail = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(detail.error || "कहानी नहीं बन पाई।");
-      setStoryInfo(detail);
-      const script = [
-        "Create a complete 45-second vertical 9:16 Hindi animated cartoon short, not a slideshow.",
-        "MAIN HERO: मूषक — small brown mouse wearing an orange superhero outfit.",
-        "MAIN HERO: बागड़बिल्ला — strong grey cat with a white face and chest and a large moustache.",
-        "Keep both heroes visually consistent in every scene. Family-friendly Indian comedy/adventure, expressive motion, Hindi dialogue and narration.",
-        detail.title || "", detail.characterBible || "",
-        ...(detail.scenes || []).map((scene, i) => (i + 1) + ". दृश्य: " + scene.visual + " संवाद: " + scene.dialogue + (scene.imagePrompt ? " Visual prompt: " + scene.imagePrompt : ""))
-      ].filter(Boolean).join("\\n");
-      setClipNovaPrompt(script);
-      setVoiceText(script);
-      try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(script); } catch (_) {}
-      setStatus("कहानी और ClipNova निर्देश तैयार हैं। निर्देश कॉपी किए हैं—ClipNova में पेस्ट करके वीडियो बनाएँ।");
-      const url = "https://clipnova.in/ai-cartoon-video-maker";
-      if (clipWindow && !clipWindow.closed) clipWindow.location.href = url;
+      window.location.href = "https://chatgpt.com/?q=" + encodeURIComponent(chatInstruction);
     } catch (error) {
-      if (clipWindow && !clipWindow.closed) clipWindow.close();
-      setStatus("कहानी नहीं बन पाई: " + (error.message || "कृपया फिर कोशिश करें।"));
-    } finally { setBusy(false); }
+      setStatus("ChatGPT नहीं खुला। इस चैट में अपना विषय लिखें; मैं कहानी और ClipNova prompt तैयार कर दूँगा।");
+    } finally {
+      setBusy(false);
+    }
   }
-
 
   async function saveClipNovaLink() {
     const value = clipNovaLink.trim();
@@ -370,7 +329,7 @@ function App() {
       
       
       <button onClick={createWholeCartoon} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff", opacity:busy?0.7:1 }}>{busy ? "⏳ कहानी और Prompt तैयार हो रहे हैं…" : "🚀 ClipNova में Generate तक ले चलो"}</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>ऐप अपने-आप कहानी और पूरा Prompt तैयार करके ClipNova खोलेगी और Prompt कॉपी करेगी। वहाँ आपको सिर्फ Generate दबाना है।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>यह आपके विषय के साथ ChatGPT खोलेगा। ChatGPT कहानी और ClipNova prompt तैयार करेगा।</p>
       {storyInfo && <div style={{textAlign:"left",marginTop:16}}><h3>{storyInfo.title}</h3><p>कहानी और वीडियो निर्देश तैयार करके कॉपी कर दिए गए हैं। ClipNova खुलने पर Prompt पेस्ट करके Generate दबाएँ।</p>
         <section style={{marginTop:16,padding:14,border:"1px solid #3b82f6",borderRadius:12,background:"#172033"}}>
           <h3 style={{marginTop:0}}>अगला काम: सिर्फ Generate</h3>
@@ -395,7 +354,7 @@ function App() {
           
           <button onClick={createWholeCartoon}>🎬 मेरी आज की AI कार्टून वीडियो बनाएँ</button>
           <a href="https://clipnova.in/ai-cartoon-video-maker" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>🎬 ClipNova खोलें और वीडियो बनाएँ ↗</a>
-          <p className="editor-note">एक टैप में कहानी और Prompt तैयार होंगे, ClipNova खुलेगा और Prompt कॉपी होगा। ClipNova में Generate आप दबाएँगे।</p>
+          <p className="editor-note">आपका विषय ChatGPT में खुलेगा। ChatGPT कहानी और ClipNova prompt तैयार करेगा।</p>
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
