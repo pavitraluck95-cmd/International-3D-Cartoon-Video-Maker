@@ -298,6 +298,24 @@ function App() {
     }
   }
 
+
+  async function mergeFiveFlowClips(event) {
+    const files=Array.from(event.target.files||[]);
+    if(files.length!==5){setStatus("ठीक पाँच Veo/Flow MP4 क्लिप एक साथ चुनें।");return;}
+    if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
+    if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("पाँचों क्लिप कुल 44 MB से बड़ी हैं। Flow से छोटे MP4 डाउनलोड करें।");return;}
+    setBusy(true);setStatus("पाँचों क्लिप जोड़कर MP4 बनाई जा रही है…");
+    try{
+      const clips=[];
+      for(const file of files) clips.push(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error("क्लिप पढ़ी नहीं गई।"));r.readAsDataURL(file);}));
+      const response=await fetch("/api/merge-flow-clips",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clips})});
+      if(!response.ok){let d={};try{d=await response.json();}catch(_){}throw new Error(d.error||"क्लिप जोड़ने में समस्या आई।");}
+      const blob=await response.blob();if(!blob.type.includes("video"))throw new Error("MP4 नहीं मिली।");
+      await saveVideoToLibrary(blob,"international-3d-cartoon-"+Date.now()+".mp4",40);
+      await refreshSavedVideos();setStatus("🎉 पाँचों क्लिप जुड़ गईं और MP4 ऐप की Library में सेव हो गई।");event.target.value="";
+    }catch(error){setStatus("वीडियो नहीं जुड़ी: "+error.message);}finally{setBusy(false);}
+  }
+
   async function importClipNovaVideo(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
@@ -338,7 +356,7 @@ function App() {
         <button onClick={saveClipNovaLink} style={{marginTop:8}}>🔗 डाउनलोड लिंक Library में सेव करें</button>
       </div>}
       
-      <label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <section style={{marginTop:20,padding:14,border:"1px solid #16a085",borderRadius:12}}><h3>🎞️ पाँच Veo क्लिप जोड़ें</h3><p style={{fontSize:13,color:"#cbd5e1"}}>Flow से पाँच 8-सेकंड MP4 क्लिप डाउनलोड करें और एक साथ चुनें। ऐप उन्हें जोड़कर MP4 Library में सेव करेगी। कुल आकार 44 MB तक।</p><input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFiveFlowClips} disabled={busy}/></section><label style={{display:"block",marginTop:18}}>या MP4 डाउनलोड करने के बाद यहाँ चुनें:</label><input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
       <p style={{ color: "#aebbd0", fontSize: 13 }}>Google Flow से अंतिम MP4 डाउनलोड करके यहाँ चुनें। यह केवल ऐप की Library में सेव होगी। Gallery में भेजने का अलग manual बटन रहेगा।</p>
     </section> : <>
       <header className="editor-header">
