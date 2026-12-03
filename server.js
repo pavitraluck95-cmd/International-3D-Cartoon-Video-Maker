@@ -191,7 +191,7 @@ function runFfmpeg(args) {
 // Join three downloaded Flow MP4 clips. This is stitching, not AI generation.
 app.post("/api/merge-flow-clips", async (req, res) => {
   const clips = req.body && req.body.clips;
-  if (!Array.isArray(clips) || (clips.length !== 3 && clips.length !== 4)) return res.status(400).json({error:"इस इंजन के अनुसार ठीक 3 या 4 MP4 क्लिप चुनें।"});
+  if (!Array.isArray(clips) || clips.length !== 4) return res.status(400).json({error:"30 सेकंड की वीडियो के लिए ठीक चार 8-सेकंड MP4 क्लिप चुनें।"});
   if (!ffmpegPath) return res.status(503).json({error:"वीडियो जोड़ने का इंजन उपलब्ध नहीं है।"});
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "flow-merge-"));
   try {
