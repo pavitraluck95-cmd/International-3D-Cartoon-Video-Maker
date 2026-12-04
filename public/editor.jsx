@@ -1,3 +1,4 @@
+import { Browser } from "@capacitor/browser";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -243,13 +244,25 @@ function App() {
     const topic = (idea || "बागड़बिल्ला और मूषक का रोमांच").trim();
     const prompt = "Create a high-quality cinematic 3D animated cartoon video in vertical 9:16 format. Original recurring characters: BagadBilla, a strong grey cat with a white face and chest and a large moustache; Mooshak, a small brown mouse wearing an orange superhero outfit. Keep both characters visually consistent. Story: " + topic + ". Show one clear action, expressive faces, smooth natural motion, cinematic camera movement, colorful Indian setting, family-friendly comedy/adventure. Hindi dialogue and natural Hindi voice if supported. No subtitles, no logos, no copyrighted characters.";
     setProviderPrompt(prompt);
-    const popup = window.open("https://utilmesh.com/tools/free-ai-video-generator", "_blank");
+    let copied = false;
     try {
-      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("clipboard unavailable");
-      await navigator.clipboard.writeText(prompt);
-      setStatus("Prompt कॉपी हो गया। UtilMesh के खुले पेज में पेस्ट करें। अगर “Too many requests” आए, तो मुफ्त क्षमता व्यस्त है—कुछ देर बाद Generate दोबारा दबाएँ।");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(prompt);
+        copied = true;
+      }
+    } catch (_) {}
+    try {
+      // Capacitor Browser opens an Android Custom Tab that stays in the app
+      // experience and returns to the app when the user closes it.
+      await Browser.open({ url: "https://utilmesh.com/tools/free-ai-video-generator", presentationStyle: "popover" });
+      setStatus(copied
+        ? "UtilMesh ऐप के अंदर खुल गया है। आपका BagadBilla–Mooshak prompt कॉपी है—वहाँ पेस्ट करके Generate दबाएँ। MP4 डाउनलोड के बाद ऐप में वापस आकर Library में जोड़ें।"
+        : "UtilMesh ऐप के अंदर खुल गया है। नीचे दिए Prompt को कॉपी करके वहाँ पेस्ट करें, Generate दबाएँ और MP4 डाउनलोड के बाद Library में जोड़ें।");
     } catch (_) {
-      setStatus(popup ? "UtilMesh खुल गया। नीचे दिख रहे Prompt को कॉपी करके वहाँ पेस्ट करें।" : "नीचे दिख रहे Prompt को कॉपी करें और UtilMesh खोलें।");
+      const popup = window.open("https://utilmesh.com/tools/free-ai-video-generator", "_blank");
+      setStatus(popup
+        ? "UtilMesh खुल गया है। Prompt पेस्ट करें, Generate दबाएँ और MP4 डाउनलोड के बाद Library में जोड़ें।"
+        : "UtilMesh खोलने के लिए popup अनुमति दें। Prompt नीचे उपलब्ध है।");
     }
   }
 
