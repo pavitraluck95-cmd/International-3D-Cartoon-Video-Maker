@@ -267,11 +267,11 @@ function App() {
   }
 
   async function createWholeCartoon() {
+    // Do not pretend that the local 3D preview is an AI video generator.
+    // Route this action to the no-API-key external generator instead.
     if (busy) return;
     setStoryInfo(null);
-    setBusy(true);
-    setStatus("आपकी 30 सेकंड की 3D कार्टून वीडियो और हिंदी आवाज़ अपने आप तैयार हो रही है…");
-    setShow3d(true);
+    await startUtilMesh();
   }
 
   async function saveClipNovaLink() {
