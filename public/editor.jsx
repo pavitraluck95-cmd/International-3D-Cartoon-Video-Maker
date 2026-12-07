@@ -272,7 +272,7 @@ async function createStoryParts() {
     setBusy(true); setScenePrompts([]); setStoryInfo(null);
     setStatus("ChatGPT एक पूरी कहानी को चार लगातार भागों में बाँट रहा है…");
     try {
-      const response = await fetch("/api/ai-director", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({idea:(idea || "मूषक और बागड़बिल्ला का रोमांच").trim()}) });
+      const response = await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/ai-director", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({idea:(idea || "मूषक और बागड़बिल्ला का रोमांच").trim()}) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "कहानी तैयार नहीं हुई।");
       if (!Array.isArray(data.scenes) || data.scenes.length !== 4) throw new Error("चार भागों की पूरी कहानी नहीं मिली।");
