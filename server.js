@@ -201,7 +201,7 @@ app.post("/api/merge-flow-clips", async (req, res) => {
     const inputs = [];
     let total = 0;
     for (let i = 0; i < clips.length; i++) {
-      const match = String(clips[i] || "").match(/^data:video\\/mp4;base64,([A-Za-z0-9+/=]+)$/);
+      const match = String(clips[i] || "").match(/^data:video\/mp4;base64,([A-Za-z0-9+/=]+)$/);
       if (!match) throw new Error("भाग " + (i + 1) + " की फाइल MP4 नहीं है।");
       const data = Buffer.from(match[1], "base64");
       total += data.length;
@@ -243,7 +243,7 @@ app.post("/api/merge-flow-clips", async (req, res) => {
     }
 
     const list = path.join(dir, "clips.txt");
-    await fs.writeFile(list, normalized.map(file => "file '" + file.replace(/'/g, "'\\''") + "'").join("\\n") + "\\n");
+    await fs.writeFile(list, normalized.map(file => "file '" + file.replace(/'/g, "'\\''") + "'").join("\n") + "\n");
     const finalOutput = path.join(dir, "joined.mp4");
     await runFfmpeg(["-y", "-f", "concat", "-safe", "0", "-i", list, "-t", "30", "-c", "copy", "-movflags", "+faststart", finalOutput]);
     const stat = await fs.stat(finalOutput);
