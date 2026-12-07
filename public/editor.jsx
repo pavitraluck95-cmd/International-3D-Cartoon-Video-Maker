@@ -241,29 +241,34 @@ function App() {
     }
   }
 
-  async function startUtilMesh() {
-    const topic = (idea || "बागड़बिल्ला और मूषक का रोमांच").trim();
-    const prompt = "Create a high-quality cinematic 3D animated cartoon video in vertical 9:16 format. Original recurring characters: BagadBilla, a strong grey cat with a white face and chest and a large moustache; Mooshak, a small brown mouse wearing an orange superhero outfit. Keep both characters visually consistent. Story: " + topic + ". Show one clear action, expressive faces, smooth natural motion, cinematic camera movement, colorful Indian setting, family-friendly comedy/adventure. Hindi dialogue and natural Hindi voice if supported. No subtitles, no logos, no copyrighted characters.";
-    setProviderPrompt(prompt);
-    let copied = false;
+  async function startPublicGpuTest() {
+    if (busy) return;
+    setBusy(true);
+    setStoryInfo(null);
+    setStatus("सार्वजनिक Wan2.2 GPU से छोटा असली AI वीडियो परीक्षण माँगा जा रहा है… मुफ्त कतार में समय लग सकता है।");
+    const topic = (idea || "Mooshak and BagadBilla meet in a colorful Indian boxing ring").trim();
+    const prompt = "Generate a cinematic 3D animated cartoon video. Original characters: BagadBilla, a strong grey cat with a white face and chest and a large moustache; Mooshak, a small brown mouse wearing an orange superhero outfit. Keep both character designs consistent. Scene: " + topic + ". Colorful Indian setting, expressive faces, smooth natural body motion, cinematic camera movement, family-friendly comedy adventure, vertical portrait composition. No text, no logos, no copyrighted characters.";
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(prompt);
-        copied = true;
+      const response = await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/public-gpu/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      if (!response.ok) {
+        let detail = {};
+        try { detail = await response.json(); } catch (_) {}
+        throw new Error(detail.error || "सार्वजनिक GPU ने वीडियो नहीं बनाई।");
       }
-    } catch (_) {}
-    try {
-      // Capacitor Browser opens an Android Custom Tab that stays in the app
-      // experience and returns to the app when the user closes it.
-      await Browser.open({ url: "https://utilmesh.com/tools/free-ai-video-generator", presentationStyle: "popover" });
-      setStatus(copied
-        ? "UtilMesh ऐप के अंदर खुल गया है। आपका BagadBilla–Mooshak prompt कॉपी है—वहाँ पेस्ट करके Generate दबाएँ। MP4 डाउनलोड के बाद ऐप में वापस आकर Library में जोड़ें।"
-        : "UtilMesh ऐप के अंदर खुल गया है। नीचे दिए Prompt को कॉपी करके वहाँ पेस्ट करें, Generate दबाएँ और MP4 डाउनलोड के बाद Library में जोड़ें।");
-    } catch (_) {
-      const popup = window.open("https://utilmesh.com/tools/free-ai-video-generator", "_blank");
-      setStatus(popup
-        ? "UtilMesh खुल गया है। Prompt पेस्ट करें, Generate दबाएँ और MP4 डाउनलोड के बाद Library में जोड़ें।"
-        : "UtilMesh खोलने के लिए popup अनुमति दें। Prompt नीचे उपलब्ध है।");
+      const blob = await response.blob();
+      if (!blob.type.includes("video") || blob.size < 12000) throw new Error("सार्वजनिक GPU से सही MP4 नहीं मिली।");
+      const filename = "wan22-public-gpu-test-" + Date.now() + ".mp4";
+      await saveVideoToLibrary(blob, filename, 2);
+      await refreshSavedVideos();
+      setStatus("🎉 सार्वजनिक Wan2.2 GPU से AI वीडियो मिली और ऐप की निजी Library में सेव हो गई। यह छोटा परीक्षण क्लिप है, अभी 30 सेकंड की पूरी कहानी नहीं।");
+    } catch (error) {
+      setStatus("सार्वजनिक AI वीडियो परीक्षण विफल: " + (error.message || "नेटवर्क समस्या"));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -285,11 +290,7 @@ async function createStoryParts() {
   }
 
     async function createWholeCartoon() {
-    // Do not pretend that the local 3D preview is an AI video generator.
-    // Route this action to the no-API-key external generator instead.
-    if (busy) return;
-    setStoryInfo(null);
-    await startUtilMesh();
+    await startPublicGpuTest();
   }
 
   async function saveClipNovaLink() {
@@ -372,8 +373,8 @@ async function createStoryParts() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "बिल्ट-इन 3D एनिमेशन से 30 सेकंड की MP4 तैयार होगी।"}</p>
       
       
-      <button onClick={startUtilMesh} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 असली AI वीडियो बनाएँ (UtilMesh)</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>यह बटन AI prompt कॉपी करके बिना API Key वाले वीडियो जनरेटर को खोलेगा। वहाँ Generate और MP4 डाउनलोड करना होगा; डाउनलोड की MP4 नीचे से ऐप Library में जोड़ें।</p>
+      <button onClick={startPublicGpuTest} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाने की कोशिश करेगा। कोई API Key या बाहरी वेबसाइट नहीं। मुफ्त GPU कतार उपलब्धता पर निर्भर है।</p>
       {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:130,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt कॉपी करें</button></>}
       <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो फ़ाइल ऐप की Library में रहेगी। Gallery में भेजना अलग manual बटन से होगा।</p>
     </section> : <>
@@ -387,9 +388,8 @@ async function createStoryParts() {
           <button onClick={createStoryParts} disabled={busy}>📖 एक कहानी के चार भाग तैयार करें</button>
           
           
-          <button onClick={startUtilMesh}>🎬 असली AI वीडियो बनाएँ (UtilMesh)</button>
-          <a href="https://utilmesh.com/tools/free-ai-video-generator" target="_blank" rel="noopener noreferrer" className="back-link" style={{display:"inline-block",marginTop:10}}>UtilMesh खोलें ↗</a>
-          <p className="editor-note">बिना API Key वाला बाहरी AI जनरेटर। Generate और MP4 डाउनलोड बाहरी पेज पर होगा; MP4 नीचे ऐप Library में Import करें।</p>
+          <button onClick={startPublicGpuTest}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
+          <p className="editor-note">ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाएगा और MP4 निजी Library में सेव करेगा। यह पहला कनेक्शन परीक्षण है।</p>
           {providerPrompt && <textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/>}
         </div>
         <details style={{ marginTop: 12 }}>
@@ -410,15 +410,14 @@ async function createStoryParts() {
           <p>चारों MP4 इसी क्रम में चुनें: First, Second, Third, Fourth.</p>
           <input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips}/>
         </section>}
-        <p className="editor-note">वीडियो केवल ऐप के अंदर उपलब्ध सत्यापित AI इंजन से ही बनेगी।</p>
+        <p className="editor-note">सार्वजनिक GPU का छोटा वीडियो परीक्षण पहले करें; 30 सेकंड का उत्पादन अभी सत्यापित नहीं है।</p>
       </section>
     </>}
 
     {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
-      <h3>⬇️ AI से डाउनलोड की MP4 ऐप में जोड़ें</h3>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>UtilMesh से डाउनलोड की गई MP4 चुनें। यह केवल ऐप की निजी Library में सेव होगी, फोन Gallery में अपने-आप नहीं जाएगी।</p>
-      <p style={{fontSize:13,color:"#fbbf24",marginTop:8}}>ध्यान दें: UtilMesh की मुफ्त जनरेशन साझा क्षमता पर निर्भर है। “Too many requests” आए तो ऐप इसे बायपास नहीं कर सकती; कुछ देर बाद उसी पेज पर Generate फिर दबाएँ।</p>
+      <h3>⬇️ MP4 ऐप में जोड़ें</h3>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>अपनी चुनी हुई MP4 केवल ऐप की निजी Library में सेव करें। फोन Gallery में अपने-आप नहीं जाएगी।</p>
       <input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
     </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
