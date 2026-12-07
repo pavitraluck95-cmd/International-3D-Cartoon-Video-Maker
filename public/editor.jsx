@@ -186,6 +186,7 @@ function App() {
   const [clipNovaLink, setClipNovaLink] = useState("");
   const [clipNovaPrompt, setClipNovaPrompt] = useState("");
   const [providerPrompt, setProviderPrompt] = useState("");
+  const [scenePrompts, setScenePrompts] = useState([]);
 
   useEffect(() => {
     const receive3d = async (event) => {
@@ -266,7 +267,24 @@ function App() {
     }
   }
 
-  async function createWholeCartoon() {
+async function createStoryParts() {
+    if (busy) return;
+    setBusy(true); setScenePrompts([]); setStoryInfo(null);
+    setStatus("ChatGPT एक पूरी कहानी को चार लगातार भागों में बाँट रहा है…");
+    try {
+      const response = await fetch("/api/ai-director", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({idea:(idea || "मूषक और बागड़बिल्ला का रोमांच").trim()}) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "कहानी तैयार नहीं हुई।");
+      if (!Array.isArray(data.scenes) || data.scenes.length !== 4) throw new Error("चार भागों की पूरी कहानी नहीं मिली।");
+      const durations=[7,8,8,7];
+      const parts=data.scenes.map((s,i)=>({n:i+1,duration:durations[i],visual:String(s.visual||""),dialogue:String(s.dialogue||""),imagePrompt:String(s.imagePrompt||s.visual||"")+" ONE CONTINUOUS STORY — part "+(i+1)+" of 4. Exact clip duration "+durations[i]+" seconds. Continue directly from the previous part, preserving identical characters, faces, outfits, colors, props, location, lighting and camera direction. End with action leading into the next part. Vertical 9:16 cinematic 3D cartoon, smooth family-friendly motion, Hindi dialogue."}));
+      setScenePrompts(parts); setStoryInfo({title:data.title||idea,characterBible:data.characterBible||""});
+      setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 7 + 8 + 8 + 7 = 30 सेकंड।");
+    } catch(e) { setStatus("कहानी तैयार नहीं हुई: "+(e.message||"त्रुटि")); }
+    finally { setBusy(false); }
+  }
+
+    async function createWholeCartoon() {
     // Do not pretend that the local 3D preview is an AI video generator.
     // Route this action to the no-API-key external generator instead.
     if (busy) return;
@@ -311,7 +329,7 @@ function App() {
 
   async function mergeFlowClips(event) {
     const files=Array.from(event.target.files||[]);
-    if(files.length!==4){setStatus("30 सेकंड की वीडियो के लिए चारों 8-सेकंड MP4 क्लिप एक साथ चुनें।");return;}
+    if(files.length!==4){setStatus("एक ही कहानी के चार भाग क्रम में चुनें: 7, 8, 8 और 7 सेकंड।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
     if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("सभी क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 क्लिप चुनें।");return;}
     setBusy(true);setStatus("क्लिप जोड़कर पूरी 30 सेकंड की MP4 बनाई जा रही है…");
@@ -366,6 +384,7 @@ function App() {
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
+          <button onClick={createStoryParts} disabled={busy}>📖 एक कहानी के चार भाग तैयार करें</button>
           
           
           <button onClick={startUtilMesh}>🎬 असली AI वीडियो बनाएँ (UtilMesh)</button>
@@ -379,7 +398,18 @@ function App() {
           <textarea id="story" value={idea} onChange={event => setIdea(event.target.value)} placeholder="खाली छोड़ें तो ऐप खुद नई हिंदी कॉमेडी कहानी चुनेगा…" />
         </details>
         <p className="editor-status">{status}</p>
-        {storyInfo && <p className="editor-note">किरदार: {storyInfo.characterBible || "AI द्वारा तय"}</p>}
+        {storyInfo && <p className="editor-note"><strong>{storyInfo.title}</strong><br/>किरदारों की निरंतरता: {storyInfo.characterBible}</p>}
+        {scenePrompts.length > 0 && <section style={{marginTop:14,padding:12,border:"1px solid #64748b",borderRadius:12}}>
+          <h3>एक ही कहानी के चार लगातार भाग — 30 सेकंड</h3>
+          {scenePrompts.map(part => <div key={part.n} style={{padding:"10px 0",borderTop:"1px solid #475569"}}>
+            <strong>{["First","Second","Third","Fourth"][part.n-1]} Part · {part.duration} सेकंड</strong>
+            <p>{part.visual}</p><p>संवाद: {part.dialogue}</p>
+            <textarea readOnly value={part.imagePrompt} style={{width:"100%",minHeight:110}}/>
+            <button onClick={()=>navigator.clipboard?.writeText(part.imagePrompt)}>📋 इस भाग का Prompt कॉपी करें</button>
+          </div>)}
+          <p>चारों MP4 इसी क्रम में चुनें: First, Second, Third, Fourth.</p>
+          <input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips}/>
+        </section>}
         <p className="editor-note">वीडियो केवल ऐप के अंदर उपलब्ध सत्यापित AI इंजन से ही बनेगी।</p>
       </section>
     </>}
