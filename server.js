@@ -81,6 +81,130 @@ app.get("/api/ai-video/status/:taskId", async (req, res) => {
   }
 });
 
+// Public Hugging Face Wan2.2 Space adapter. No account, token, or API key is sent.
+// This is a short proof-of-connectivity test, not a 30-second production pipeline.
+app.post("/api/public-gpu/test", async (req, res) => {
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!prompt) return res.status(400).json({ error: "वीडियो का दृश्य-वर्णन जरूरी है।" });
+  if (prompt.length > 1800) return res.status(400).json({ error: "वीडियो prompt बहुत लंबा है।" });
+  const space = "https://openking-wan2-video-generation.hf.space";
+  try {
+    const submitted = await fetch(space + "/gradio_api/call/generate_video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: [prompt, null, 832, 480, 49, 20, 5, -1] }),
+      signal: AbortSignal.timeout(45000)
+    });
+    const submitText = await submitted.text();
+    if (!submitted.ok) {
+      console.error("Public Wan Space submit failed:", submitted.status, submitText.slice(0, 1200));
+      return res.status(submitted.status === 429 ? 429 : 502).json({
+        error: submitted.status === 429
+          ? "सार्वजनिक GPU की कतार/मुफ्त सीमा अभी भरी हुई है।"
+          : "सार्वजनिक AI वीडियो सर्वर ने अनुरोध स्वीकार नहीं किया।",
+        providerStatus: submitted.status
+      });
+    }
+    let submitData;
+    try { submitData = JSON.parse(submitText); } catch (_) { submitData = {}; }
+    const eventId = submitData.event_id;
+    if (!eventId || !/^[A-Za-z0-9_-]{6,200}$/.test(String(eventId))) {
+      console.error("Public Wan Space returned no event id:", submitText.slice(0, 1000));
+      return res.status(502).json({ error: "सार्वजनिक AI सर्वर ने कतार ID नहीं लौटाई।" });
+    }
+
+    const resultResponse = await fetch(space + "/gradio_api/call/generate_video/" + encodeURIComponent(eventId), {
+      headers: { "Accept": "text/event-stream" },
+      signal: AbortSignal.timeout(300000)
+    });
+    const eventText = await resultResponse.text();
+    if (!resultResponse.ok) {
+      console.error("Public Wan Space result failed:", resultResponse.status, eventText.slice(0, 1200));
+      return res.status(502).json({ error: "सार्वजनिक GPU से वीडियो परिणाम नहीं मिला।" });
+    }
+    const events = eventText.split(/\r?\n/);
+    let payload = null;
+    let eventName = "";
+    for (const line of events) {
+      if (line.startsWith("event:")) eventName = line.slice(6).trim();
+      if (line.startsWith("data:")) {
+        const raw = line.slice(5).trim();
+        if (raw && raw !== "[DONE]") {
+          try {
+            const parsed = JSON.parse(raw);
+            if (eventName === "complete" || eventName === "error") payload = { event: eventName, data: parsed };
+          } catch (_) {}
+        }
+      }
+    }
+    if (!payload || payload.event === "error") {
+      console.error("Public Wan Space generation event:", eventText.slice(-1800));
+      return res.status(502).json({ error: "मुफ्त सार्वजनिक GPU ने वीडियो नहीं बनाई। कतार भरी हो सकती है; कुछ देर बाद फिर कोशिश करें।" });
+    }
+
+    function findVideoFile(value, depth = 0) {
+      if (depth > 8 || value == null) return null;
+      if (typeof value === "string") return /\.mp4(?:$|[?#])/i.test(value) ? value : null;
+      if (Array.isArray(value)) {
+        for (const item of value) { const found = findVideoFile(item, depth + 1); if (found) return found; }
+        return null;
+      }
+      if (typeof value === "object") {
+        for (const key of ["video", "path", "url", "name"]) {
+          if (value[key] != null) {
+            const found = findVideoFile(value[key], depth + 1);
+            if (found) return found;
+          }
+        }
+        for (const item of Object.values(value)) {
+          const found = findVideoFile(item, depth + 1);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+    const videoPath = findVideoFile(payload.data);
+    if (!videoPath) {
+      console.error("Public Wan Space completed without an MP4 path:", JSON.stringify(payload.data).slice(0, 1800));
+      return res.status(502).json({ error: "AI सर्वर ने काम पूरा बताया, लेकिन MP4 फाइल नहीं लौटाई।" });
+    }
+
+    let videoResponse;
+    if (/^https:\/\//i.test(videoPath)) {
+      videoResponse = await fetch(videoPath, { signal: AbortSignal.timeout(120000) });
+    } else {
+      const cleanPath = videoPath.startsWith("/") ? videoPath : "/" + videoPath;
+      videoResponse = await fetch(space + "/gradio_api/file=" + cleanPath, { signal: AbortSignal.timeout(120000) });
+      if (!videoResponse.ok) {
+        videoResponse = await fetch(space + "/file=" + cleanPath, { signal: AbortSignal.timeout(120000) });
+      }
+    }
+    if (!videoResponse.ok) {
+      console.error("Public Wan Space MP4 download failed:", videoResponse.status, videoPath);
+      return res.status(502).json({ error: "AI वीडियो बन गई, लेकिन सार्वजनिक सर्वर से MP4 डाउनलोड नहीं हुई।" });
+    }
+    const contentType = videoResponse.headers.get("content-type") || "";
+    const videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
+    if (videoBuffer.length < 12000 || videoBuffer.length > 80 * 1024 * 1024 ||
+        (!contentType.includes("video") && videoBuffer.toString("ascii", 4, 8) !== "ftyp")) {
+      console.error("Public Wan Space returned invalid video:", contentType, videoBuffer.length);
+      return res.status(502).json({ error: "सार्वजनिक AI सर्वर से सही MP4 वीडियो नहीं मिली।" });
+    }
+    res.setHeader("Content-Type", "video/mp4");
+    res.setHeader("Content-Length", videoBuffer.length);
+    res.setHeader("Content-Disposition", 'attachment; filename="wan22-public-gpu-test.mp4"');
+    res.setHeader("Cache-Control", "no-store");
+    return res.send(videoBuffer);
+  } catch (error) {
+    console.error("Public Wan GPU test failed:", error?.name, error?.message);
+    return res.status(502).json({
+      error: error?.name === "TimeoutError"
+        ? "सार्वजनिक GPU कतार में बहुत समय लग गया। कुछ देर बाद फिर कोशिश करें।"
+        : "सार्वजनिक AI वीडियो सर्वर से संपर्क नहीं हो पाया।"
+    });
+  }
+});
+
 // No verified, cost-free AI video-generation API is currently connected.
 // Never redirect users to an external site or save a fake/local slideshow as AI video.
 app.post("/api/generate", (_req, res) => {
