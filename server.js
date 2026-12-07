@@ -191,32 +191,71 @@ function runFfmpeg(args) {
 // Join three downloaded Flow MP4 clips. This is stitching, not AI generation.
 app.post("/api/merge-flow-clips", async (req, res) => {
   const clips = req.body && req.body.clips;
-  if (!Array.isArray(clips) || clips.length !== 4) return res.status(400).json({error:"30 सेकंड की वीडियो के लिए ठीक चार 8-सेकंड MP4 क्लिप चुनें।"});
-  if (!ffmpegPath) return res.status(503).json({error:"वीडियो जोड़ने का इंजन उपलब्ध नहीं है।"});
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "flow-merge-"));
+  const durations = [7, 8, 8, 7];
+  if (!Array.isArray(clips) || clips.length !== 4) {
+    return res.status(400).json({ error: "एक ही कहानी के चार भाग क्रम में दें: 7, 8, 8 और 7 सेकंड।" });
+  }
+  if (!ffmpegPath) return res.status(503).json({ error: "वीडियो जोड़ने का इंजन उपलब्ध नहीं है।" });
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "story-merge-"));
   try {
-    const inputs=[]; let total=0;
-    for(let i=0;i<clips.length;i++){
-      const m=String(clips[i]||"").match(/^data:video\/mp4;base64,([A-Za-z0-9+/=]+)$/);
-      if(!m) throw new Error("क्लिप "+(i+1)+" MP4 नहीं है।");
-      const data=Buffer.from(m[1],"base64"); total+=data.length;
-      if(data.length<10000) throw new Error("क्लिप "+(i+1)+" अधूरी है।");
-      if(total>44*1024*1024) throw new Error("चारों क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 चुनें।");
-      const f=path.join(dir,"clip-"+i+".mp4"); await fs.writeFile(f,data); inputs.push(f);
+    const inputs = [];
+    let total = 0;
+    for (let i = 0; i < clips.length; i++) {
+      const match = String(clips[i] || "").match(/^data:video\\/mp4;base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) throw new Error("भाग " + (i + 1) + " की फाइल MP4 नहीं है।");
+      const data = Buffer.from(match[1], "base64");
+      total += data.length;
+      if (data.length < 10000) throw new Error("भाग " + (i + 1) + " की वीडियो अधूरी है।");
+      if (total > 44 * 1024 * 1024) throw new Error("चारों क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 चुनें।");
+      const input = path.join(dir, "source-" + i + ".mp4");
+      await fs.writeFile(input, data);
+      inputs.push(input);
     }
-    const list=path.join(dir,"clips.txt");
-    await fs.writeFile(list,inputs.map(f=>"file '"+f.replace(/'/g,"'\\''")+"'").join("\n")+"\n");
-    const output=path.join(dir,"joined.mp4");
-    try { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-c","copy","-movflags","+faststart",output]); }
-    catch (_) { await runFfmpeg(["-y","-f","concat","-safe","0","-i",list,"-t","30","-vf","scale=360:640:force_original_aspect_ratio=decrease,pad=360:640:(ow-iw)/2:(oh-ih)/2,fps=24","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","64k","-movflags","+faststart",output]); }
-    const stat=await fs.stat(output); if(stat.size<50000) throw new Error("जुड़ी MP4 अधूरी बनी।");
-    res.setHeader("Content-Type","video/mp4"); res.setHeader("Content-Length",stat.size);
-    res.setHeader("Content-Disposition",'attachment; filename="international-3d-cartoon-30s.mp4"');
-    require("fs").createReadStream(output).pipe(res);
-    res.on("close",()=>fs.rm(dir,{recursive:true,force:true}).catch(()=>{}));
-  } catch(error) {
-    await fs.rm(dir,{recursive:true,force:true}).catch(()=>{});
-    if(!res.headersSent) res.status(400).json({error:error.message||"क्लिप नहीं जुड़ीं।"});
+
+    const normalized = [];
+    for (let i = 0; i < inputs.length; i++) {
+      const input = inputs[i];
+      const duration = durations[i];
+      const output = path.join(dir, "part-" + i + ".mp4");
+      const hasAudio = await new Promise(resolve => {
+        const child = spawn(ffmpegPath, ["-hide_banner", "-i", input, "-map", "0:a:0", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] });
+        let stderr = "";
+        child.stderr.on("data", chunk => { stderr += chunk.toString(); });
+        child.on("error", () => resolve(false));
+        child.on("close", code => resolve(code === 0 && /Audio:/.test(stderr)));
+      });
+      const args = ["-y", "-i", input];
+      if (!hasAudio) args.push("-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100");
+      args.push(
+        "-map", "0:v:0",
+        "-map", hasAudio ? "0:a:0" : "1:a:0",
+        "-vf", "tpad=stop_mode=clone:stop_duration=" + duration + ",scale=360:640:force_original_aspect_ratio=decrease,pad=360:640:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1",
+        "-af", "apad",
+        "-t", String(duration),
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "96k", "-ar", "44100", "-ac", "2",
+        "-movflags", "+faststart", output
+      );
+      await runFfmpeg(args);
+      const partStat = await fs.stat(output);
+      if (partStat.size < 20000) throw new Error("भाग " + (i + 1) + " सही से तैयार नहीं हुआ।");
+      normalized.push(output);
+    }
+
+    const list = path.join(dir, "clips.txt");
+    await fs.writeFile(list, normalized.map(file => "file '" + file.replace(/'/g, "'\\''") + "'").join("\\n") + "\\n");
+    const finalOutput = path.join(dir, "joined.mp4");
+    await runFfmpeg(["-y", "-f", "concat", "-safe", "0", "-i", list, "-t", "30", "-c", "copy", "-movflags", "+faststart", finalOutput]);
+    const stat = await fs.stat(finalOutput);
+    if (stat.size < 50000) throw new Error("30 सेकंड की जुड़ी MP4 अधूरी बनी।");
+    res.setHeader("Content-Type", "video/mp4");
+    res.setHeader("Content-Length", stat.size);
+    res.setHeader("Content-Disposition", 'attachment; filename="international-cartoon-story-30s.mp4"');
+    require("fs").createReadStream(finalOutput).pipe(res);
+    res.on("close", () => fs.rm(dir, { recursive: true, force: true }).catch(() => {}));
+  } catch (error) {
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    if (!res.headersSent) res.status(400).json({ error: error.message || "चारों वीडियो नहीं जुड़ पाईं।" });
   }
 });
 
