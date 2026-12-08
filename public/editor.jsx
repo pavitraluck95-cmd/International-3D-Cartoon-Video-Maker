@@ -19,19 +19,18 @@ function openVideoLibrary() {
 
 async function saveVideoToLibrary(blob, name, duration) {
   const db = await openVideoLibrary();
+  const id = Date.now().toString() + "-" + Math.random().toString(36).slice(2, 8);
   await new Promise((resolve, reject) => {
     const tx = db.transaction("videos", "readwrite");
     tx.objectStore("videos").put({
-      id: Date.now().toString(),
-      name,
-      blob,
-      duration,
+      id, name, blob, duration,
       savedAt: new Date().toISOString()
     });
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
   });
   db.close();
+  return id;
 }
 
 async function importPendingGvidVideo() {
@@ -41,6 +40,7 @@ async function importPendingGvidVideo() {
   // Wait until all four Flow downloads are present. Never clear a partial queue.
   if (!Number.isInteger(count) || count < 4) return [];
   const imported = [];
+  const importedBlobs = [];
   for (let index = 0; index < Math.min(count, 4); index++) {
     const raw = bridge.getInfo(index);
     if (!raw) continue;
@@ -62,11 +62,9 @@ async function importPendingGvidVideo() {
     const filename = (info.name || ("google-flow-clip-" + (index + 1) + ".mp4")).replace(/[^A-Za-z0-9._-]/g, "_");
     await saveVideoToLibrary(blob, filename, 0);
     imported.push(filename);
+    importedBlobs.push(blob);
   }
   if (imported.length === 4) {
-    const allItems = await readVideoLibrary();
-    const importedBlobs = imported.map(name => allItems.find(item => item.name === name)?.blob).filter(Boolean);
-    if (importedBlobs.length !== 4) throw new Error("चारों डाउनलोड क्लिप Library से नहीं मिल पाईं।");
     const totalBytes = importedBlobs.reduce((sum, blob) => sum + blob.size, 0);
     if (totalBytes > 44 * 1024 * 1024) throw new Error("चारों क्लिप 44 MB से बड़ी हैं; अभी उन्हें अपने-आप जोड़ना संभव नहीं हुआ।");
     const clips = [];
@@ -251,6 +249,7 @@ function App() {
   const [clipNovaPrompt, setClipNovaPrompt] = useState("");
   const [providerPrompt, setProviderPrompt] = useState("");
   const [scenePrompts, setScenePrompts] = useState([]);
+  const [currentFlowPart, setCurrentFlowPart] = useState(-1);
 
   useEffect(() => {
     const receive3d = async (event) => {
@@ -339,17 +338,38 @@ function App() {
     setStatus("वीडियो के लिए Prompt तैयार है। Google Flow में उपलब्ध विकल्प जाँचें; डाउनलोड की गई MP4 को ऐप की Library में जोड़ें।");
   }
 
-  async function openGvid() {
+  async function openGvid(partIndex = null) {
     const native = window.AndroidGvid;
-    if (native && typeof native.open === "function") {
-      const prompt = buildGvidPrompt();
-      setProviderPrompt(prompt);
-      setStatus("आपकी कहानी का Prompt अपने-आप Google Flow में भरा जा रहा है। Flow में विकल्प जाँचकर Generate दबाएँ; डाउनलोड के बाद MP4 ऐप की Library में आएगी।");
-      native.open(prompt);
+    let parts = scenePrompts;
+    if (!parts.length) {
+      parts = await createStoryParts();
+      if (!parts || !parts.length) return;
+    }
+    const index = partIndex === null ? (currentFlowPart < 0 ? 0 : currentFlowPart) : partIndex;
+    const part = parts[index];
+    if (!part) {
+      setStatus("चारों भाग तैयार हो चुके हैं। चारों MP4 डाउनलोड होने पर ऐप उन्हें जोड़कर Library में सेव करेगा।");
       return;
     }
+    setCurrentFlowPart(index);
+    setProviderPrompt(part.imagePrompt);
+    if (native && typeof native.open === "function") {
+      setStatus("भाग " + (index + 1) + "/4 का " + part.duration + " सेकंड Prompt Flow में भरा जा रहा है। Generate और Download दबाएँ; फिर ऐप में लौटकर अगला भाग खोलें।");
+      native.open(part.imagePrompt);
+      return;
+    }
+    try { await navigator.clipboard.writeText(part.imagePrompt); } catch (_) {}
     window.open("https://labs.google/fx/tools/flow", "_blank");
-    setStatus("Google Flow खुल रहा है। Prompt लिखकर Generate दबाएँ।");
+    setStatus("भाग " + (index + 1) + "/4 का Prompt कॉपी किया गया है। Flow में Prompt बॉक्स में Paste करके Generate दबाएँ।");
+  }
+
+  function openNextFlowPart() {
+    if (currentFlowPart < 0) return openGvid(0);
+    if (currentFlowPart >= 3) {
+      setStatus("चारों भाग पूरे हैं। चारों MP4 डाउनलोड होने पर ऐप उन्हें जोड़कर 30 सेकंड की एक वीडियो बनाएगा।");
+      return;
+    }
+    return openGvid(currentFlowPart + 1);
   }
 
   async function startPublicGpuTest() {
@@ -395,8 +415,10 @@ async function createStoryParts() {
       const durations=[8,8,8,6];
       const parts=data.scenes.map((s,i)=>({n:i+1,duration:durations[i],visual:String(s.visual||""),dialogue:String(s.dialogue||""),imagePrompt:String(s.imagePrompt||s.visual||"")+" ONE CONTINUOUS STORY — part "+(i+1)+" of 4. Exact clip duration "+durations[i]+" seconds. Continue directly from the previous part, preserving identical characters, faces, outfits, colors, props, location, lighting and camera direction. End with action leading into the next part. Vertical 9:16 cinematic 3D cartoon, smooth family-friendly motion, Hindi dialogue."}));
       setScenePrompts(parts); setStoryInfo({title:data.title||idea,characterBible:data.characterBible||""});
+      setCurrentFlowPart(-1);
       setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 8 + 8 + 8 + 6 = 30 सेकंड।");
-    } catch(e) { setStatus("कहानी तैयार नहीं हुई: "+(e.message||"त्रुटि")); }
+      return parts;
+    } catch(e) { setStatus("कहानी तैयार नहीं हुई: "+(e.message||"त्रुटि")); return null; }
     finally { setBusy(false); }
   }
 
@@ -494,9 +516,10 @@ async function createStoryParts() {
         <div className="director-actions">
           <label htmlFor="story" style={{display:"block",marginBottom:6}}>वीडियो का विषय लिखें</label>
           <textarea id="story" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="उदाहरण: बागड़बिल्ला और मूषक की बॉक्सिंग रिंग में मजेदार लड़ाई…" />
-          <button onClick={openGvid} disabled={busy}>🎬 सीधा Prompt Generation पेज खोलें</button>
+          <button onClick={()=>openGvid()} disabled={busy}>🎬 कहानी तैयार करके पहला Prompt खोलें</button>
+          {scenePrompts.length > 0 && <button onClick={openNextFlowPart} disabled={busy || currentFlowPart >= 3}>➡️ अगला भाग खोलें ({Math.min(currentFlowPart + 2, 4)}/4)</button>}
           {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 Prompt फिर से कॉपी करें</button></>}
-          <p className="editor-note">Google Flow में Prompt भरने की कोशिश होगी। Veo 3.1 Lite में हर क्लिप की अवधि और 9:16 सेटिंग जाँचें। Generate और Download के बाद चारों MP4 चुनकर जोड़ें।</p>
+          <p className="editor-note">ऐप चार लगातार Prompt बनाता है: 8 + 8 + 8 + 6 सेकंड। हर बार Generate और Download करें, फिर ऐप में लौटकर अगला भाग खोलें। चारों डाउनलोड के बाद 30 सेकंड की MP4 Library में जोड़ी जाएगी।</p>
         </div>
         <p className="editor-status">{status}</p>
         {storyInfo && <p className="editor-note"><strong>{storyInfo.title}</strong><br/>किरदारों की निरंतरता: {storyInfo.characterBible}</p>}
@@ -508,7 +531,7 @@ async function createStoryParts() {
             <textarea readOnly value={part.imagePrompt} style={{width:"100%",minHeight:110}}/>
             <button onClick={()=>navigator.clipboard?.writeText(part.imagePrompt)}>📋 इस भाग का Prompt कॉपी करें</button>
           </div>)}
-          <p>चारों MP4 इसी क्रम में चुनें: First, Second, Third, Fourth.</p>
+          <p>ऐप चार डाउनलोड को इसी क्रम में जोड़ता है: 8 + 8 + 8 + 6 सेकंड।</p>
           <input type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips}/>
         </section>}
         <p className="editor-note">सार्वजनिक GPU का छोटा वीडियो परीक्षण पहले करें; 30 सेकंड का उत्पादन अभी सत्यापित नहीं है।</p>
