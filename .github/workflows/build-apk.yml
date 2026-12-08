@@ -192,23 +192,30 @@ jobs:
             }
 
             public class PendingGvidVideo {
-              private File videoFile() { return new File(getFilesDir(), "gvid_pending.mp4"); }
-              private File nameFile() { return new File(getFilesDir(), "gvid_pending_name.txt"); }
-              @JavascriptInterface public synchronized String getInfo() {
+              private File videoFile(int index) { return new File(getFilesDir(), "gvid_pending_" + index + ".mp4"); }
+              private File nameFile(int index) { return new File(getFilesDir(), "gvid_pending_" + index + ".txt"); }
+              @JavascriptInterface public synchronized int getCount() {
+                int count = 0;
+                while (count < 4 && videoFile(count).exists() && videoFile(count).length() >= 1024) count++;
+                return count;
+              }
+              @JavascriptInterface public synchronized String getInfo(int index) {
                 try {
-                  File f = videoFile();
+                  if (index < 0 || index >= 4) return "";
+                  File f = videoFile(index);
                   if (!f.exists() || f.length() < 1024) return "";
-                  String name = "google-flow-video.mp4";
-                  File n = nameFile();
+                  String name = "google-flow-clip-" + (index + 1) + ".mp4";
+                  File n = nameFile(index);
                   if (n.exists()) { byte[] b = new byte[(int)Math.min(n.length(), 240)]; try (FileInputStream in = new FileInputStream(n)) { int k=in.read(b); if(k>0) name=new String(b,0,k,"UTF-8"); } }
                   org.json.JSONObject o = new org.json.JSONObject();
                   o.put("name", name); o.put("size", f.length());
                   return o.toString();
                 } catch (Exception e) { return ""; }
               }
-              @JavascriptInterface public synchronized String readChunk(long offset, int length) {
+              @JavascriptInterface public synchronized String readChunk(int index, long offset, int length) {
                 try {
-                  File f=videoFile(); if(!f.exists() || offset<0 || offset>=f.length()) return "";
+                  if (index < 0 || index >= 4) return "";
+                  File f=videoFile(index); if(!f.exists() || offset<0 || offset>=f.length()) return "";
                   int count=(int)Math.min(Math.min((long)length,262144L),f.length()-offset);
                   byte[] b=new byte[count];
                   try(RandomAccessFile raf=new RandomAccessFile(f,"r")) { raf.seek(offset); raf.readFully(b); }
@@ -216,9 +223,9 @@ jobs:
                 } catch(Exception e) { return ""; }
               }
               @JavascriptInterface public synchronized boolean clearPending() {
-                boolean a=!videoFile().exists() || videoFile().delete();
-                boolean b=!nameFile().exists() || nameFile().delete();
-                return a&&b;
+                boolean ok = true;
+                for (int i=0; i<4; i++) { if (videoFile(i).exists()) ok &= videoFile(i).delete(); if (nameFile(i).exists()) ok &= nameFile(i).delete(); }
+                return ok;
               }
             }
 
@@ -403,14 +410,14 @@ jobs:
             private WebView web;
             private TextView banner;
             private String prompt = "";
-            private long activeDownloadId = -1;
+            private final java.util.Set<Long> activeDownloadIds = new java.util.HashSet<>();
             private BroadcastReceiver downloadReceiver;
             private void registerDownloadReceiver() {
               downloadReceiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context context, android.content.Intent intent) {
                   if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
                   long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                  if (id != activeDownloadId) return;
+                  synchronized (activeDownloadIds) { if (!activeDownloadIds.remove(id)) return; }
                   DownloadManager dm = (DownloadManager)getSystemService(DOWNLOAD_SERVICE);
                   try (Cursor cursor = dm.query(new DownloadManager.Query().setFilterById(id))) {
                     if (cursor == null || !cursor.moveToFirst() || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
@@ -418,7 +425,7 @@ jobs:
                     }
                     Uri uri = dm.getUriForDownloadedFile(id);
                     if (uri == null) throw new Exception("डाउनलोड फ़ाइल नहीं मिली");
-                    File target = new File(getFilesDir(), "gvid_pending.mp4");
+                    int slot = 0; while (slot < 4 && new File(getFilesDir(), "gvid_pending_" + slot + ".mp4").exists()) slot++;\n                    if (slot >= 4) throw new Exception("चार वीडियो पहले से कतार में हैं");\n                    File target = new File(getFilesDir(), "gvid_pending_" + slot + ".mp4");
                     try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(target)) {
                       if (in == null) throw new Exception("वीडियो नहीं पढ़ी जा सकी");
                       byte[] buffer = new byte[65536]; int n; while ((n=in.read(buffer))!=-1) out.write(buffer,0,n);
@@ -426,7 +433,7 @@ jobs:
                     String name = "google-flow-video.mp4";
                     int col = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE);
                     if (col >= 0 && cursor.getString(col) != null) name = cursor.getString(col);
-                    try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "gvid_pending_name.txt"))) { out.write(name.getBytes("UTF-8")); }
+                    try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "gvid_pending_" + slot + ".txt"))) { out.write(name.getBytes("UTF-8")); }
                     Toast.makeText(GvidActivity.this, "वीडियो डाउनलोड होकर ऐप की निजी Library में भेजने के लिए तैयार है।", Toast.LENGTH_LONG).show();
                   } catch (Exception e) { Toast.makeText(GvidActivity.this, "वीडियो ऐप में लाने में समस्या: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
                 }
@@ -456,7 +463,7 @@ jobs:
               web.setWebViewClient(new WebViewClient() {
                 @Override public void onPageFinished(WebView view, String url) {
                   super.onPageFinished(view, url);
-                  if (url != null && url.startsWith("https://google-flow.app")) injectForm();
+                  if (url != null && (url.startsWith("https://labs.google/") || url.startsWith("https://flow.google/"))) injectForm();
                 }
               });
               web.setDownloadListener((url, ua, disposition, mime, length) -> {
@@ -470,7 +477,7 @@ jobs:
                   req.setDescription("Google Flow वीडियो डाउनलोड हो रही है");
                   req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                   req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime));
-                  activeDownloadId = ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                  long downloadId = ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);\n                  synchronized (activeDownloadIds) { activeDownloadIds.add(downloadId); }
                   Toast.makeText(this, "डाउनलोड शुरू हो गया। पूरा होने पर MP4 अपने-आप ऐप की Library में आएगी।", Toast.LENGTH_LONG).show();
                 } catch (Exception e) { Toast.makeText(this, "डाउनलोड शुरू नहीं हुआ: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
               });
