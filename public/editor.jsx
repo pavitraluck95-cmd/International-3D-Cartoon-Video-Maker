@@ -353,10 +353,10 @@ async function createStoryParts() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "कहानी तैयार नहीं हुई।");
       if (!Array.isArray(data.scenes) || data.scenes.length !== 4) throw new Error("चार भागों की पूरी कहानी नहीं मिली।");
-      const durations=[7,8,8,7];
+      const durations=[8,8,8,6];
       const parts=data.scenes.map((s,i)=>({n:i+1,duration:durations[i],visual:String(s.visual||""),dialogue:String(s.dialogue||""),imagePrompt:String(s.imagePrompt||s.visual||"")+" ONE CONTINUOUS STORY — part "+(i+1)+" of 4. Exact clip duration "+durations[i]+" seconds. Continue directly from the previous part, preserving identical characters, faces, outfits, colors, props, location, lighting and camera direction. End with action leading into the next part. Vertical 9:16 cinematic 3D cartoon, smooth family-friendly motion, Hindi dialogue."}));
       setScenePrompts(parts); setStoryInfo({title:data.title||idea,characterBible:data.characterBible||""});
-      setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 7 + 8 + 8 + 7 = 30 सेकंड।");
+      setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 8 + 8 + 8 + 6 = 30 सेकंड।");
     } catch(e) { setStatus("कहानी तैयार नहीं हुई: "+(e.message||"त्रुटि")); }
     finally { setBusy(false); }
   }
@@ -402,7 +402,7 @@ async function createStoryParts() {
 
   async function mergeFlowClips(event) {
     const files=Array.from(event.target.files||[]);
-    if(files.length!==4){setStatus("एक ही कहानी के चार भाग क्रम में चुनें: 7, 8, 8 और 7 सेकंड।");return;}
+    if(files.length!==4){setStatus("एक ही कहानी के चार भाग क्रम में चुनें: 8, 8, 8 और 6 सेकंड।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
     if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("सभी क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 क्लिप चुनें।");return;}
     setBusy(true);setStatus("क्लिप जोड़कर पूरी 30 सेकंड की MP4 बनाई जा रही है…");
