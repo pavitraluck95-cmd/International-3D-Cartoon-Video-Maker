@@ -290,19 +290,19 @@ function App() {
     }
   }
 
-  function buildGoogle FlowPrompt() {
+  function buildGvidPrompt() {
     const topic = (idea || "मूषक और बागड़बिल्ला का रोमांच").trim();
     return "Create one complete 30-second vertical 9:16 cinematic 3D cartoon story in Hindi. Original recurring characters, keep identical design throughout: BagadBilla is a strong grey cat with a white face and chest and a large moustache; Mooshak is a small brown mouse wearing an orange superhero outfit. Story topic: " + topic + ". Show a clear beginning, connected middle action and satisfying ending in one continuous story. Natural full-body motion, expressive faces, cinematic camera movement, colorful Indian setting, family-friendly comedy adventure, Hindi dialogue and synchronized sound if supported. Preserve both characters' faces, proportions, outfits and colors. No copyrighted characters, no logos, no subtitles or text. Output exactly 30 seconds, portrait 9:16, MP4.";
   }
 
-  function prepareGoogle FlowPrompt() {
-    const prompt = buildGoogle FlowPrompt();
+  function prepareGvidPrompt() {
+    const prompt = buildGvidPrompt();
     setProviderPrompt(prompt);
     setStatus("वीडियो के लिए Prompt तैयार है। Google Flow में उपलब्ध विकल्प जाँचें; डाउनलोड की गई MP4 को ऐप की Library में जोड़ें।");
   }
 
   async function openGoogle Flow() {
-    const prompt = buildGoogle FlowPrompt();
+    const prompt = buildGvidPrompt();
     setProviderPrompt(prompt);
     const native = window.AndroidGoogle Flow;
     if (native && typeof native.open === "function") {
