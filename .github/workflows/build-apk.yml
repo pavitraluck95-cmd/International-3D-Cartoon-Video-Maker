@@ -439,6 +439,7 @@ jobs:
                     if (col >= 0 && cursor.getString(col) != null) name = cursor.getString(col);
                     try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "gvid_pending_" + slot + ".txt"))) { out.write(name.getBytes("UTF-8")); }
                     Toast.makeText(GvidActivity.this, "वीडियो डाउनलोड होकर ऐप की निजी Library में भेजने के लिए तैयार है।", Toast.LENGTH_LONG).show();
+                    finish(); // Return to the app; it will open the next story part automatically.
                   } catch (Exception e) { Toast.makeText(GvidActivity.this, "वीडियो ऐप में लाने में समस्या: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
                 }
               };
