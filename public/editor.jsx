@@ -283,10 +283,18 @@ function App() {
       if (importing) return;
       importing = true;
       try {
+        const bridge = window.AndroidGvidFile;
+        const pendingCount = bridge && typeof bridge.getCount === "function" ? Number(bridge.getCount()) : 0;
+        if (window.__flowAutoQueueActive && pendingCount > 0 && pendingCount < 4) {
+          setStatus("भाग " + (pendingCount) + "/4 डाउनलोड हो गया। ऐप अब अगला भाग अपने-आप खोल रहा है…");
+          await openGvid(pendingCount);
+          return;
+        }
         const filenames = await importPendingGvidVideo();
         if (filenames && filenames.length) {
+          window.__flowAutoQueueActive = false;
           await refreshSavedVideos();
-          setStatus("🎉 Google Flow की " + filenames.length + " वीडियो अपने-आप ऐप की निजी Library में सेव हो गईं: " + filenames.join(", "));
+          setStatus("🎉 चारों Flow क्लिप जुड़कर 30 सेकंड की वीडियो ऐप की निजी Library में सेव हो गई: " + filenames.join(", "));
         }
       } catch (error) {
         setStatus("Google Flow वीडियो Library में नहीं आ पाई: " + error.message);
@@ -354,7 +362,8 @@ function App() {
     setCurrentFlowPart(index);
     setProviderPrompt(part.imagePrompt);
     if (native && typeof native.open === "function") {
-      setStatus("भाग " + (index + 1) + "/4 का " + part.duration + " सेकंड Prompt Flow में भरा जा रहा है। Generate और Download दबाएँ; फिर ऐप में लौटकर अगला भाग खोलें।");
+      if (index === 0) window.__flowAutoQueueActive = true;
+      setStatus("भाग " + (index + 1) + "/4 का " + part.duration + " सेकंड Prompt Flow में भरा जा रहा है। Generate शुरू होने और MP4 डाउनलोड होने के बाद ऐप अगला भाग अपने-आप खोलेगा।");
       native.open(part.imagePrompt, part.duration);
       return;
     }
