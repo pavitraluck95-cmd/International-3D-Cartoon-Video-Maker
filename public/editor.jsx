@@ -355,7 +355,7 @@ function App() {
     setProviderPrompt(part.imagePrompt);
     if (native && typeof native.open === "function") {
       setStatus("भाग " + (index + 1) + "/4 का " + part.duration + " सेकंड Prompt Flow में भरा जा रहा है। Generate और Download दबाएँ; फिर ऐप में लौटकर अगला भाग खोलें।");
-      native.open(part.imagePrompt);
+      native.open(part.imagePrompt, part.duration);
       return;
     }
     try { await navigator.clipboard.writeText(part.imagePrompt); } catch (_) {}
