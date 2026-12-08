@@ -301,7 +301,7 @@ function App() {
     setStatus("वीडियो के लिए Prompt तैयार है। Google Flow में उपलब्ध विकल्प जाँचें; डाउनलोड की गई MP4 को ऐप की Library में जोड़ें।");
   }
 
-  async function openGoogle Flow() {
+  async function openGvid() {
     const prompt = buildGvidPrompt();
     setProviderPrompt(prompt);
     const native = window.AndroidGoogle Flow;
@@ -447,20 +447,20 @@ async function createStoryParts() {
       
       <label htmlFor="story-oneclick" style={{display:"block",textAlign:"left",margin:"18px 0 6px"}}>वीडियो का विषय</label>
       <textarea id="story-oneclick" value={idea} onChange={event=>setIdea(event.target.value)} style={{width:"100%",minHeight:90}} placeholder="कहानी का विषय लिखें…"/>
-      <button onClick={openGoogle Flow} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी तैयार करके Google Flow खोलो</button>
+      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी तैयार करके Google Flow खोलो</button>
       {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:110,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt फिर से कॉपी करें</button></>}
       <p style={{fontSize:13,color:"#cbd5e1"}}>Google Flow में कहानी का Prompt अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और तैयार MP4 Download करो।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
-        <button type="button" onClick={openGoogle Flow} className="back-link" aria-label="Google Flow AI वीडियो खोलें">🎬 Google Flow खोलें ↗</button>
+        <button type="button" onClick={openGvid} className="back-link" aria-label="Google Flow AI वीडियो खोलें">🎬 Google Flow खोलें ↗</button>
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
           <label htmlFor="story" style={{display:"block",marginBottom:6}}>वीडियो का विषय लिखें</label>
           <textarea id="story" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="उदाहरण: बागड़बिल्ला और मूषक की बॉक्सिंग रिंग में मजेदार लड़ाई…" />
-          <button onClick={openGoogle Flow} disabled={busy}>🎬 कहानी तैयार करके Google Flow खोलो</button>
+          <button onClick={openGvid} disabled={busy}>🎬 कहानी तैयार करके Google Flow खोलो</button>
           {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 Prompt फिर से कॉपी करें</button></>}
           <p className="editor-note">Google Flow में Prompt भरने की कोशिश होगी। Veo 3.1 Lite में हर क्लिप की अवधि और 9:16 सेटिंग जाँचें। Generate और Download के बाद चारों MP4 चुनकर जोड़ें।</p>
         </div>
