@@ -62,6 +62,36 @@ async function importPendingGvidVideo() {
     await saveVideoToLibrary(blob, filename, 0);
     imported.push(filename);
   }
+  if (imported.length === 4) {
+    const allItems = await readVideoLibrary();
+    const importedBlobs = imported.map(name => allItems.find(item => item.name === name)?.blob).filter(Boolean);
+    if (importedBlobs.length !== 4) throw new Error("चारों डाउनलोड क्लिप Library से नहीं मिल पाईं।");
+    const totalBytes = importedBlobs.reduce((sum, blob) => sum + blob.size, 0);
+    if (totalBytes > 44 * 1024 * 1024) throw new Error("चारों क्लिप 44 MB से बड़ी हैं; अभी उन्हें अपने-आप जोड़ना संभव नहीं हुआ।");
+    const clips = [];
+    for (const blob of importedBlobs) {
+      clips.push(await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("एक Flow क्लिप को जोड़ने के लिए पढ़ा नहीं जा सका।"));
+        reader.readAsDataURL(blob);
+      }));
+    }
+    const response = await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/merge-flow-clips", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clips })
+    });
+    if (!response.ok) {
+      let detail = {};
+      try { detail = await response.json(); } catch (_) {}
+      throw new Error(detail.error || "चार Flow क्लिप जोड़कर 30 सेकंड की MP4 नहीं बन पाई।");
+    }
+    const finalBlob = await response.blob();
+    if (!finalBlob.type.includes("video") || finalBlob.size < 12000) throw new Error("जुड़ी हुई 30 सेकंड की MP4 सही नहीं मिली।");
+    await saveVideoToLibrary(finalBlob, "international-cartoon-story-30s-" + Date.now() + ".mp4", 30);
+    imported.push("30-second-final-video.mp4");
+  }
   if (typeof bridge.clearPending === "function") bridge.clearPending();
   return imported;
 }
