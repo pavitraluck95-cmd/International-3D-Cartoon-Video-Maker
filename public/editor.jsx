@@ -34,6 +34,32 @@ async function saveVideoToLibrary(blob, name, duration) {
   db.close();
 }
 
+async function importPendingGvidVideo() {
+  const bridge = window.AndroidGvidFile;
+  if (!bridge || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return null;
+  const raw = bridge.getInfo();
+  if (!raw) return null;
+  const info = JSON.parse(raw);
+  const size = Number(info.size);
+  if (!Number.isFinite(size) || size < 1024 || size > 300 * 1024 * 1024) throw new Error("Gvid MP4 का आकार मान्य नहीं है।");
+  const parts = [];
+  const chunkSize = 192 * 1024;
+  for (let offset = 0; offset < size; offset += chunkSize) {
+    const encoded = bridge.readChunk(offset, chunkSize);
+    if (!encoded) throw new Error("Gvid MP4 का एक हिस्सा पढ़ा नहीं जा सका।");
+    const binary = atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    parts.push(bytes);
+  }
+  const blob = new Blob(parts, { type: "video/mp4" });
+  if (blob.size !== size) throw new Error("Gvid MP4 अधूरी पढ़ी गई।");
+  const filename = (info.name || "gvid-video.mp4").replace(/[^A-Za-z0-9._-]/g, "_");
+  await saveVideoToLibrary(blob, filename, 30);
+  if (typeof bridge.clearPending === "function") bridge.clearPending();
+  return filename;
+}
+
 async function readVideoLibrary() {
   const db = await openVideoLibrary();
   const items = await new Promise((resolve, reject) => {
@@ -215,9 +241,30 @@ function App() {
   }, []);
 
   useEffect(() => {
-    readVideoLibrary().then(setSavedVideos).catch(error => {
-      setStatus("सेव बॉक्स नहीं खुला: " + error.message);
-    });
+    let importing = false;
+    const sync = async () => {
+      if (importing) return;
+      importing = true;
+      try {
+        const filename = await importPendingGvidVideo();
+        if (filename) {
+          await refreshSavedVideos();
+          setStatus("🎉 " + filename + " अपने-आप ऐप की निजी Library में सेव हो गई। Gallery में नहीं भेजी गई।");
+        }
+      } catch (error) {
+        setStatus("Gvid वीडियो Library में नहीं आ पाई: " + error.message);
+      } finally { importing = false; }
+    };
+    readVideoLibrary().then(setSavedVideos).catch(error => setStatus("सेव बॉक्स नहीं खुला: " + error.message));
+    sync();
+    window.addEventListener("focus", sync);
+    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("pageshow", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
   }, []);
 
   async function refreshSavedVideos() {
@@ -434,9 +481,8 @@ async function createStoryParts() {
 
     {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
-      <h3>⬇️ Gvid से डाउनलोड की MP4 ऐप की Library में जोड़ें</h3>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid से MP4 Download करने के बाद यहाँ फ़ाइल चुनें। वीडियो ऐप की निजी Library में सेव होगी; फोन Gallery में अपने-आप नहीं जाएगी।</p>
-      <input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
+      <h3>⬇️ Gvid MP4 — स्वतः Library आयात</h3>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में Download पूरा होने पर वीडियो लौटते ही ऐप की निजी Library में अपने-आप सेव होगी। Gallery में नहीं जाएगी।
     </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>📁 मेरे सेव किए वीडियो ({savedVideos.length})</h3>
