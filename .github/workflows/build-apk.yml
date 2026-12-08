@@ -67,6 +67,22 @@ jobs:
           import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
           import android.speech.tts.TextToSpeech;
+          import android.app.Activity;
+          import android.app.DownloadManager;
+          import android.content.Context;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.webkit.WebChromeClient;
+          import android.webkit.DownloadListener;
+          import android.webkit.CookieManager;
+          import android.webkit.URLUtil;
+          import android.view.ViewGroup;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import android.graphics.Color;
+          import android.view.Gravity;
+          import android.content.pm.ActivityInfo;
           import android.speech.tts.UtteranceProgressListener;
           import java.io.OutputStream;
           import java.io.File;
@@ -83,6 +99,7 @@ jobs:
               super.onCreate(savedInstanceState);
               getBridge().getWebView().addJavascriptInterface(new GallerySaver(), "AndroidSaveVideo");
               getBridge().getWebView().addJavascriptInterface(new NativeSpeech(), "AndroidTTS");
+              getBridge().getWebView().addJavascriptInterface(new GvidLauncher(), "AndroidGvid");
               // The WebView may have started loading during BridgeActivity.onCreate().
               // Reload once after registering JS interfaces so AndroidTTS is exposed to page JS.
               getBridge().getWebView().post(() -> getBridge().getWebView().reload());
@@ -151,6 +168,16 @@ jobs:
               getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
                 "(function(){var id='" + id + "',msg='" + safe + "';if(window.onNativeTtsError)window.onNativeTtsError(id,msg);try{for(var i=0;i<window.frames.length;i++){var f=window.frames[i];if(f.onNativeTtsError)f.onNativeTtsError(id,msg);}}catch(e){}})()", null));
             }
+            public class GvidLauncher {
+              @JavascriptInterface public void open(String prompt) {
+                runOnUiThread(() -> {
+                  Intent intent = new Intent(MainActivity.this, GvidActivity.class);
+                  intent.putExtra("prompt", prompt == null ? "" : prompt);
+                  startActivity(intent);
+                });
+              }
+            }
+
             public class NativeSpeech {
               @JavascriptInterface public boolean isReady() { return ttsReady; }
               @JavascriptInterface public boolean synthesize(String text, String id) {
@@ -286,7 +313,79 @@ jobs:
               }
             }
           }
+          
+          // Gvid is opened in an in-app WebView so the app can prefill the text prompt
+          // and supported native select controls. The user remains responsible for Generate.
+          class GvidActivity extends Activity {
+            private WebView web;
+            private TextView banner;
+            private String prompt = "";
+            @Override public void onCreate(Bundle state) {
+              super.onCreate(state);
+              setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+              prompt = getIntent().getStringExtra("prompt");
+              if (prompt == null) prompt = "";
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
+              banner = new TextView(this);
+              banner.setText("Gvid खुल रहा है… Prompt और उपलब्ध सेटिंग अपने-आप भरने की कोशिश होगी। Generate तुम दबाओगे।");
+              banner.setTextColor(Color.WHITE); banner.setBackgroundColor(Color.rgb(25,35,55));
+              banner.setPadding(18,18,18,18); banner.setGravity(Gravity.CENTER_VERTICAL);
+              root.addView(banner, new LinearLayout.LayoutParams(-1, -2));
+              web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.getSettings().setMediaPlaybackRequiresUserGesture(true);
+              web.setWebChromeClient(new WebChromeClient());
+              web.setWebViewClient(new WebViewClient() {
+                @Override public void onPageFinished(WebView view, String url) {
+                  super.onPageFinished(view, url);
+                  if (url != null && url.startsWith("https://gvid.app")) injectForm();
+                }
+              });
+              web.setDownloadListener((url, ua, disposition, mime, length) -> {
+                try {
+                  DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                  req.setMimeType(mime);
+                  String cookies = CookieManager.getInstance().getCookie(url);
+                  if (cookies != null) req.addRequestHeader("Cookie", cookies);
+                  req.addRequestHeader("User-Agent", ua);
+                  req.setTitle(URLUtil.guessFileName(url, disposition, mime));
+                  req.setDescription("Gvid वीडियो डाउनलोड हो रही है");
+                  req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                  req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime));
+                  ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                  Toast.makeText(this, "डाउनलोड शुरू हो गया। डाउनलोड पूरा होने पर ऐप में MP4 चुनें।", Toast.LENGTH_LONG).show();
+                } catch (Exception e) { Toast.makeText(this, "डाउनलोड शुरू नहीं हुआ: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+              });
+              root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+              setContentView(root);
+              web.loadUrl("https://gvid.app/");
+            }
+            private void injectForm() {
+              String safe = org.json.JSONObject.quote(prompt);
+              String js = "(function(){var P=" + safe + ";var tries=0;function setNative(el,val){var p=el;while(p&&!Object.getOwnPropertyDescriptor(p,'value'))p=Object.getPrototypeOf(p);var d=p&&Object.getOwnPropertyDescriptor(p,'value');if(d&&d.set)d.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}" +
+                "function run(){tries++;var fields=[...document.querySelectorAll('textarea,input,[contenteditable=true]')];var promptEl=fields.find(e=>e.tagName==='TEXTAREA'||(e.getAttribute('placeholder')||'').toLowerCase().includes('prompt')||(e.getAttribute('aria-label')||'').toLowerCase().includes('prompt'));if(promptEl){if(promptEl.isContentEditable){promptEl.textContent=P;promptEl.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:P}));}else setNative(promptEl,P);}" +
+                "var buttons=[...document.querySelectorAll('button,[role=button]')];var textBtn=buttons.find(b=>(b.innerText||'').trim().toLowerCase()==='text to video');if(textBtn&&!textBtn.getAttribute('aria-pressed')==='true')textBtn.click();" +
+                "var selects=[...document.querySelectorAll('select')];selects.forEach(sel=>{var opts=[...sel.options];var target=opts.find(o=>/9\\s*:\\s*16|portrait/i.test(o.text+' '+o.value));if(target){sel.value=target.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}var dur=opts.find(o=>/30\\s*(s|sec|second)/i.test(o.text+' '+o.value));if(dur){sel.value=dur.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}});" +
+                "if(promptEl){window.__gvidAutoFilled=true;return;}if(tries<60)setTimeout(run,500);else window.__gvidAutoFilled=false;}run();})();";
+              web.evaluateJavascript(js, value -> runOnUiThread(() -> {
+                banner.setText("Prompt और उपलब्ध 9:16 / 30 सेकंड सेटिंग अपने-आप भरने की कोशिश की गई है। अब Gvid पर Generate तुम दबाओ। अगर Prompt खाली दिखे तो वेबसाइट का फॉर्म बदला हो सकता है।");
+              }));
+            }
+            @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+            @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+          }
           JAVA
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          tag='<activity android:name=".GvidActivity" android:exported="false" android:screenOrientation="portrait" />'
+          if tag not in s:
+              s=s.replace('</application>', tag+'\\n    </application>')
+          open(p,'w').write(s)
+          PY
+          grep -q 'GvidActivity' android/app/src/main/AndroidManifest.xml
           grep -q 'MainActivity' android/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK
