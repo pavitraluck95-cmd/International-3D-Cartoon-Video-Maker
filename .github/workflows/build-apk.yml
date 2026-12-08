@@ -316,7 +316,39 @@ jobs:
           
           // Gvid is opened in an in-app WebView so the app can prefill the text prompt
           // and supported native select controls. The user remains responsible for Generate.
-          class GvidActivity extends Activity {
+          JAVA
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          tag='<activity android:name=".GvidActivity" android:exported="false" android:screenOrientation="portrait" />'
+          if tag not in s:
+              s=s.replace('</application>', tag+'\\n    </application>')
+          open(p,'w').write(s)
+          PY
+          mkdir -p android/app/src/main/java/com/international3dcartoon/videomaker
+          cat > android/app/src/main/java/com/international3dcartoon/videomaker/GvidActivity.java <<'JAVA'
+          package com.international3dcartoon.videomaker;
+          import android.app.Activity;
+          import android.app.DownloadManager;
+          import android.content.Context;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.webkit.WebChromeClient;
+          import android.webkit.DownloadListener;
+          import android.webkit.CookieManager;
+          import android.webkit.URLUtil;
+          import android.view.ViewGroup;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import android.graphics.Color;
+          import android.view.Gravity;
+          import android.content.pm.ActivityInfo;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.webkit.JavascriptInterface;
+          public class GvidActivity extends Activity {
             private WebView web;
             private TextView banner;
             private String prompt = "";
@@ -377,15 +409,7 @@ jobs:
             @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
           }
           JAVA
-          python3 - <<'PY'
-          p='android/app/src/main/AndroidManifest.xml'
-          s=open(p).read()
-          tag='<activity android:name=".GvidActivity" android:exported="false" android:screenOrientation="portrait" />'
-          if tag not in s:
-              s=s.replace('</application>', tag+'\\n    </application>')
-          open(p,'w').write(s)
-          PY
-          grep -q 'GvidActivity' android/app/src/main/AndroidManifest.xml
+                    grep -q 'GvidActivity' android/app/src/main/AndroidManifest.xml
           grep -q 'MainActivity' android/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK
