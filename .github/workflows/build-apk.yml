@@ -70,6 +70,12 @@ jobs:
           import android.app.Activity;
           import android.app.DownloadManager;
           import android.content.Context;
+          import android.content.BroadcastReceiver;
+          import android.content.IntentFilter;
+          import android.database.Cursor;
+          import java.io.InputStream;
+          import java.io.FileOutputStream;
+          import java.io.RandomAccessFile;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import android.webkit.WebChromeClient;
@@ -100,6 +106,7 @@ jobs:
               getBridge().getWebView().addJavascriptInterface(new GallerySaver(), "AndroidSaveVideo");
               getBridge().getWebView().addJavascriptInterface(new NativeSpeech(), "AndroidTTS");
               getBridge().getWebView().addJavascriptInterface(new GvidLauncher(), "AndroidGvid");
+              getBridge().getWebView().addJavascriptInterface(new PendingGvidVideo(), "AndroidGvidFile");
               // The WebView may have started loading during BridgeActivity.onCreate().
               // Reload once after registering JS interfaces so AndroidTTS is exposed to page JS.
               getBridge().getWebView().post(() -> getBridge().getWebView().reload());
@@ -175,6 +182,37 @@ jobs:
                   intent.putExtra("prompt", prompt == null ? "" : prompt);
                   startActivity(intent);
                 });
+              }
+            }
+
+            public class PendingGvidVideo {
+              private File videoFile() { return new File(getFilesDir(), "gvid_pending.mp4"); }
+              private File nameFile() { return new File(getFilesDir(), "gvid_pending_name.txt"); }
+              @JavascriptInterface public synchronized String getInfo() {
+                try {
+                  File f = videoFile();
+                  if (!f.exists() || f.length() < 1024) return "";
+                  String name = "gvid-video.mp4";
+                  File n = nameFile();
+                  if (n.exists()) { byte[] b = new byte[(int)Math.min(n.length(), 240)]; try (FileInputStream in = new FileInputStream(n)) { int k=in.read(b); if(k>0) name=new String(b,0,k,"UTF-8"); } }
+                  org.json.JSONObject o = new org.json.JSONObject();
+                  o.put("name", name); o.put("size", f.length());
+                  return o.toString();
+                } catch (Exception e) { return ""; }
+              }
+              @JavascriptInterface public synchronized String readChunk(long offset, int length) {
+                try {
+                  File f=videoFile(); if(!f.exists() || offset<0 || offset>=f.length()) return "";
+                  int count=(int)Math.min(Math.min((long)length,262144L),f.length()-offset);
+                  byte[] b=new byte[count];
+                  try(RandomAccessFile raf=new RandomAccessFile(f,"r")) { raf.seek(offset); raf.readFully(b); }
+                  return Base64.encodeToString(b,Base64.NO_WRAP);
+                } catch(Exception e) { return ""; }
+              }
+              @JavascriptInterface public synchronized boolean clearPending() {
+                boolean a=!videoFile().exists() || videoFile().delete();
+                boolean b=!nameFile().exists() || nameFile().delete();
+                return a&&b;
               }
             }
 
@@ -331,6 +369,12 @@ jobs:
           import android.app.Activity;
           import android.app.DownloadManager;
           import android.content.Context;
+          import android.content.BroadcastReceiver;
+          import android.content.IntentFilter;
+          import android.database.Cursor;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import android.webkit.WebChromeClient;
@@ -352,10 +396,43 @@ jobs:
             private WebView web;
             private TextView banner;
             private String prompt = "";
+            private long activeDownloadId = -1;
+            private BroadcastReceiver downloadReceiver;
+            private void registerDownloadReceiver() {
+              downloadReceiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context context, android.content.Intent intent) {
+                  if (!DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+                  long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                  if (id != activeDownloadId) return;
+                  DownloadManager dm = (DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+                  try (Cursor cursor = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                    if (cursor == null || !cursor.moveToFirst() || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
+                      Toast.makeText(GvidActivity.this, "Gvid डाउनलोड पूरा नहीं हुआ।", Toast.LENGTH_LONG).show(); return;
+                    }
+                    Uri uri = dm.getUriForDownloadedFile(id);
+                    if (uri == null) throw new Exception("डाउनलोड फ़ाइल नहीं मिली");
+                    File target = new File(getFilesDir(), "gvid_pending.mp4");
+                    try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(target)) {
+                      if (in == null) throw new Exception("वीडियो नहीं पढ़ी जा सकी");
+                      byte[] buffer = new byte[65536]; int n; while ((n=in.read(buffer))!=-1) out.write(buffer,0,n);
+                    }
+                    String name = "gvid-video.mp4";
+                    int col = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE);
+                    if (col >= 0 && cursor.getString(col) != null) name = cursor.getString(col);
+                    try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "gvid_pending_name.txt"))) { out.write(name.getBytes("UTF-8")); }
+                    Toast.makeText(GvidActivity.this, "वीडियो डाउनलोड होकर ऐप की निजी Library में भेजने के लिए तैयार है।", Toast.LENGTH_LONG).show();
+                  } catch (Exception e) { Toast.makeText(GvidActivity.this, "वीडियो ऐप में लाने में समस्या: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+                }
+              };
+              IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+              if (Build.VERSION.SDK_INT >= 33) registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+              else registerReceiver(downloadReceiver, filter);
+            }
             @Override public void onCreate(Bundle state) {
               super.onCreate(state);
               setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
               prompt = getIntent().getStringExtra("prompt");
+              registerDownloadReceiver();
               if (prompt == null) prompt = "";
               LinearLayout root = new LinearLayout(this);
               root.setOrientation(LinearLayout.VERTICAL);
@@ -385,9 +462,9 @@ jobs:
                   req.setTitle(URLUtil.guessFileName(url, disposition, mime));
                   req.setDescription("Gvid वीडियो डाउनलोड हो रही है");
                   req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                  req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime));
-                  ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
-                  Toast.makeText(this, "डाउनलोड शुरू हो गया। डाउनलोड पूरा होने पर ऐप में MP4 चुनें।", Toast.LENGTH_LONG).show();
+                  req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime));
+                  activeDownloadId = ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                  Toast.makeText(this, "डाउनलोड शुरू हो गया। पूरा होने पर MP4 अपने-आप ऐप की Library में आएगी।", Toast.LENGTH_LONG).show();
                 } catch (Exception e) { Toast.makeText(this, "डाउनलोड शुरू नहीं हुआ: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
               });
               root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -406,7 +483,7 @@ jobs:
               }));
             }
             @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-            @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+            @Override protected void onDestroy() { try { if (downloadReceiver != null) unregisterReceiver(downloadReceiver); } catch (Exception ignored) {} if (web != null) web.destroy(); super.onDestroy(); }
           }
           JAVA
                     grep -q 'GvidActivity' android/app/src/main/AndroidManifest.xml
