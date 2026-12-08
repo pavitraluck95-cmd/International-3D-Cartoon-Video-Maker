@@ -142,7 +142,7 @@ jobs:
               });
 
             }
-            @Override protected void onResume() {
+            @Override public void onResume() {
               super.onResume();
               if (getBridge() != null && getBridge().getWebView() != null) {
                 getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('native-gvid-download-ready'))", null), 350);
