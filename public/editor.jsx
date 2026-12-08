@@ -302,15 +302,14 @@ function App() {
   }
 
   async function openGvid() {
-    const prompt = buildGvidPrompt();
-    setProviderPrompt(prompt);
     const native = window.AndroidGvid;
     if (native && typeof native.open === "function") {
-      setStatus("Google Flow खुल रहा है। लॉगिन के बाद Prompt भरने की कोशिश होगी; Generate और Download आपको दबाना होगा।");
-      native.open(prompt);
+      setStatus("Google Flow का सीधा Prompt Generation पेज खुल रहा है। Prompt आप Flow में लिखें और Generate दबाएँ।");
+      native.open("");
       return;
     }
-    setStatus("इस APK में Google Flow का अंदरूनी ऑटो-फिल WebView उपलब्ध नहीं है। नवीनतम APK बनाना होगा।");
+    window.open("https://labs.google/fx/tools/flow", "_blank");
+    setStatus("Google Flow खुल रहा है। Prompt लिखकर Generate दबाएँ।");
   }
 
   async function startPublicGpuTest() {
@@ -441,15 +440,10 @@ async function createStoryParts() {
   return <div className="editor-app">
     {isOneClick ? <section style={{ padding: "32px 20px", textAlign: "center", maxWidth: 560, margin: "8vh auto" }}>
       <div style={{ fontSize: 48 }}>🎬</div>
-      <h2>अपनी 3D कार्टून वीडियो बनाएँ</h2>
-      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "बिल्ट-इन 3D एनिमेशन से 30 सेकंड की MP4 तैयार होगी।"}</p>
-      
-      
-      <label htmlFor="story-oneclick" style={{display:"block",textAlign:"left",margin:"18px 0 6px"}}>वीडियो का विषय</label>
-      <textarea id="story-oneclick" value={idea} onChange={event=>setIdea(event.target.value)} style={{width:"100%",minHeight:90}} placeholder="कहानी का विषय लिखें…"/>
-      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी तैयार करके Google Flow खोलो</button>
-      {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:110,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt फिर से कॉपी करें</button></>}
-      <p style={{fontSize:13,color:"#cbd5e1"}}>Google Flow में कहानी का Prompt अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और तैयार MP4 Download करो।</p>
+      <h2>Google Flow — Prompt Generation</h2>
+      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>सीधे Google Flow का वीडियो बनाने वाला पेज खोलें। वहाँ Prompt बॉक्स में अपनी कहानी लिखें और Generate दबाएँ।</p>
+      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 सीधा Prompt Generation पेज खोलें</button>
+      <p style={{fontSize:13,color:"#cbd5e1",marginTop:14}}>Flow में उपलब्ध मॉडल, अवधि और 9:16 विकल्प वहीं चुनें। वीडियो डाउनलोड करने के बाद ऐप में लौटें; MP4 आयात सुविधा उपलब्ध होने पर Library में सेव होगी।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
@@ -460,7 +454,7 @@ async function createStoryParts() {
         <div className="director-actions">
           <label htmlFor="story" style={{display:"block",marginBottom:6}}>वीडियो का विषय लिखें</label>
           <textarea id="story" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="उदाहरण: बागड़बिल्ला और मूषक की बॉक्सिंग रिंग में मजेदार लड़ाई…" />
-          <button onClick={openGvid} disabled={busy}>🎬 कहानी तैयार करके Google Flow खोलो</button>
+          <button onClick={openGvid} disabled={busy}>🎬 सीधा Prompt Generation पेज खोलें</button>
           {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 Prompt फिर से कॉपी करें</button></>}
           <p className="editor-note">Google Flow में Prompt भरने की कोशिश होगी। Veo 3.1 Lite में हर क्लिप की अवधि और 9:16 सेटिंग जाँचें। Generate और Download के बाद चारों MP4 चुनकर जोड़ें।</p>
         </div>
