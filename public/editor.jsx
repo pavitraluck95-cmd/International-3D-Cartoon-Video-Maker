@@ -304,7 +304,7 @@ function App() {
   async function openGvid() {
     const prompt = buildGvidPrompt();
     setProviderPrompt(prompt);
-    const native = window.AndroidGoogle Flow;
+    const native = window.AndroidGvid;
     if (native && typeof native.open === "function") {
       setStatus("Google Flow खुल रहा है। लॉगिन के बाद Prompt भरने की कोशिश होगी; Generate और Download आपको दबाना होगा।");
       native.open(prompt);
