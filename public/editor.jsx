@@ -407,7 +407,7 @@ async function createStoryParts() {
           <button onClick={openGvid} disabled={busy}>🎬 Gvid में AI वीडियो बनाओ ↗</button>
           <button onClick={startPublicGpuTest}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
           <p className="editor-note">ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाएगा और MP4 निजी Library में सेव करेगा। यह पहला कनेक्शन परीक्षण है।</p>
-          {providerPrompt && <textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/>}
+          {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 30 सेकंड Prompt कॉपी करें</button><p className="editor-note">Gvid बाहरी ब्राउज़र में खुलेगा। वीडियो डाउनलोड होने के बाद नीचे MP4 चुनकर उसे ऐप की निजी Library में सेव करें।</p></>}
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
