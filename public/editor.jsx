@@ -258,13 +258,13 @@ function App() {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(prompt);
-        setStatus("आपकी कहानी का Prompt कॉपी हो गया है। Gvid खुलने पर Prompt बॉक्स में Paste करें, मॉडल/30 सेकंड/9:16 चुनकर Generate दबाएँ।");
+        setStatus("तुम्हारा 30 सेकंड का Prompt कॉपी हो गया है। Gvid में Prompt बॉक्स पर Paste करो, उपलब्ध हो तो 9:16 और 30 सेकंड चुनो, फिर Generate और Download दबाओ।");
       } else {
-        setStatus("Prompt तैयार है। नीचे Prompt कॉपी करें, फिर Gvid में Paste करें।");
+        setStatus("Prompt तैयार है। नीचे कॉपी बटन दबाकर Gvid में Paste करो।");
       }
       await Browser.open({ url: "https://gvid.app/" });
     } catch (error) {
-      setStatus("Prompt तैयार है। यदि कॉपी नहीं हुआ तो नीचे कॉपी बटन दबाएँ। Gvid खोलने में समस्या: " + (error.message || "नेटवर्क समस्या"));
+      setStatus("Prompt तैयार है। Gvid खोलने में समस्या: " + (error.message || "नेटवर्क समस्या"));
     }
   }
 
@@ -400,10 +400,11 @@ async function createStoryParts() {
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>{status || "बिल्ट-इन 3D एनिमेशन से 30 सेकंड की MP4 तैयार होगी।"}</p>
       
       
-      <button onClick={startPublicGpuTest} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाने की कोशिश करेगा। कोई API Key या बाहरी वेबसाइट नहीं। मुफ्त GPU कतार उपलब्धता पर निर्भर है।</p>
-      {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:130,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt कॉपी करें</button></>}
-      <p style={{fontSize:13,color:"#cbd5e1"}}>वीडियो फ़ाइल ऐप की Library में रहेगी। Gallery में भेजना अलग manual बटन से होगा।</p>
+      <label htmlFor="story-oneclick" style={{display:"block",textAlign:"left",margin:"18px 0 6px"}}>वीडियो का विषय</label>
+      <textarea id="story-oneclick" value={idea} onChange={event=>setIdea(event.target.value)} style={{width:"100%",minHeight:90}} placeholder="कहानी का विषय लिखें…"/>
+      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी का Prompt कॉपी करके Gvid खोलो</button>
+      {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:110,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt फिर से कॉपी करें</button></>}
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में Prompt Paste करो, Generate दबाओ और तैयार MP4 Download करो। फिर नीचे MP4 चुनकर ऐप की निजी Library में सेव करो।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
@@ -412,20 +413,12 @@ async function createStoryParts() {
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
-          <button onClick={createStoryParts} disabled={busy}>📖 एक कहानी के चार भाग तैयार करें</button>
-          
-          
-          <button onClick={prepareGvidPrompt} disabled={busy}>📝 मेरी 30 सेकंड की कहानी का Prompt बनाओ</button>
-          <button onClick={openGvid} disabled={busy}>🎬 Prompt कॉपी करके Gvid खोलो ↗</button>
-          <button onClick={startPublicGpuTest}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
-          <p className="editor-note">ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाएगा और MP4 निजी Library में सेव करेगा। यह पहला कनेक्शन परीक्षण है।</p>
-          {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 30 सेकंड Prompt कॉपी करें</button><p className="editor-note">Gvid बाहरी ब्राउज़र में खुलेगा और Prompt पहले से कॉपी होगा। Gvid में Paste करें, मॉडल में 30 सेकंड और 9:16 उपलब्ध हों तो चुनें, Generate और Download करें। फिर नीचे MP4 चुनकर ऐप की निजी Library में सेव करें।</p></>}
+          <label htmlFor="story" style={{display:"block",marginBottom:6}}>वीडियो का विषय लिखें</label>
+          <textarea id="story" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="उदाहरण: बागड़बिल्ला और मूषक की बॉक्सिंग रिंग में मजेदार लड़ाई…" />
+          <button onClick={openGvid} disabled={busy}>🎬 कहानी का Prompt कॉपी करके Gvid खोलो</button>
+          {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 Prompt फिर से कॉपी करें</button></>}
+          <p className="editor-note">Gvid में Prompt Paste करो, उपलब्ध हो तो 30 सेकंड और 9:16 चुनो, Generate दबाओ और MP4 Download करो। फिर नीचे डाउनलोड की गई MP4 चुनकर Library में सेव करो।</p>
         </div>
-        <details style={{ marginTop: 12 }}>
-          <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
-          <label htmlFor="story">वीडियो का विषय लिखें</label>
-          <textarea id="story" value={idea} onChange={event => setIdea(event.target.value)} placeholder="खाली छोड़ें तो ऐप खुद नई हिंदी कॉमेडी कहानी चुनेगा…" />
-        </details>
         <p className="editor-status">{status}</p>
         {storyInfo && <p className="editor-note"><strong>{storyInfo.title}</strong><br/>किरदारों की निरंतरता: {storyInfo.characterBible}</p>}
         {scenePrompts.length > 0 && <section style={{marginTop:14,padding:12,border:"1px solid #64748b",borderRadius:12}}>
@@ -445,8 +438,8 @@ async function createStoryParts() {
 
     {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
-      <h3>⬇️ MP4 ऐप में जोड़ें</h3>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>अपनी चुनी हुई MP4 केवल ऐप की निजी Library में सेव करें। फोन Gallery में अपने-आप नहीं जाएगी।</p>
+      <h3>⬇️ Gvid से डाउनलोड की MP4 ऐप की Library में जोड़ें</h3>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid से MP4 Download करने के बाद यहाँ फ़ाइल चुनें। वीडियो ऐप की निजी Library में सेव होगी; फोन Gallery में अपने-आप नहीं जाएगी।</p>
       <input type="file" accept="video/mp4,video/*,.mp4" onChange={importClipNovaVideo} />
     </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
