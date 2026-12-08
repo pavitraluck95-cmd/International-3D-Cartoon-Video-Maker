@@ -34,30 +34,36 @@ async function saveVideoToLibrary(blob, name, duration) {
   db.close();
 }
 
-async function importPendingGvidVideo() {
+async async function importPendingGvidVideo() {
   const bridge = window.AndroidGvidFile;
-  if (!bridge || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return null;
-  const raw = bridge.getInfo();
-  if (!raw) return null;
-  const info = JSON.parse(raw);
-  const size = Number(info.size);
-  if (!Number.isFinite(size) || size < 1024 || size > 300 * 1024 * 1024) throw new Error("Google Flow MP4 का आकार मान्य नहीं है।");
-  const parts = [];
-  const chunkSize = 192 * 1024;
-  for (let offset = 0; offset < size; offset += chunkSize) {
-    const encoded = bridge.readChunk(offset, chunkSize);
-    if (!encoded) throw new Error("Google Flow MP4 का एक हिस्सा पढ़ा नहीं जा सका।");
-    const binary = atob(encoded);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    parts.push(bytes);
+  if (!bridge || typeof bridge.getCount !== "function" || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return [];
+  const count = Number(bridge.getCount());
+  if (!Number.isInteger(count) || count < 1) return [];
+  const imported = [];
+  for (let index = 0; index < Math.min(count, 4); index++) {
+    const raw = bridge.getInfo(index);
+    if (!raw) continue;
+    const info = JSON.parse(raw);
+    const size = Number(info.size);
+    if (!Number.isFinite(size) || size < 1024 || size > 300 * 1024 * 1024) throw new Error("Google Flow MP4 का आकार मान्य नहीं है।");
+    const parts = [];
+    const chunkSize = 192 * 1024;
+    for (let offset = 0; offset < size; offset += chunkSize) {
+      const encoded = bridge.readChunk(index, offset, chunkSize);
+      if (!encoded) throw new Error("Google Flow MP4 का एक हिस्सा पढ़ा नहीं जा सका।");
+      const binary = atob(encoded);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      parts.push(bytes);
+    }
+    const blob = new Blob(parts, { type: "video/mp4" });
+    if (blob.size !== size) throw new Error("Google Flow MP4 अधूरी पढ़ी गई।");
+    const filename = (info.name || ("google-flow-clip-" + (index + 1) + ".mp4")).replace(/[^A-Za-z0-9._-]/g, "_");
+    await saveVideoToLibrary(blob, filename, 0);
+    imported.push(filename);
   }
-  const blob = new Blob(parts, { type: "video/mp4" });
-  if (blob.size !== size) throw new Error("Google Flow MP4 अधूरी पढ़ी गई।");
-  const filename = (info.name || "google-flow-video.mp4").replace(/[^A-Za-z0-9._-]/g, "_");
-  await saveVideoToLibrary(blob, filename, 30);
   if (typeof bridge.clearPending === "function") bridge.clearPending();
-  return filename;
+  return imported;
 }
 
 async function readVideoLibrary() {
@@ -246,10 +252,10 @@ function App() {
       if (importing) return;
       importing = true;
       try {
-        const filename = await importPendingGvidVideo();
-        if (filename) {
+        const filenames = await importPendingGvidVideo();
+        if (filenames && filenames.length) {
           await refreshSavedVideos();
-          setStatus("🎉 " + filename + " अपने-आप ऐप की निजी Library में सेव हो गई। Gallery में नहीं भेजी गई।");
+          setStatus("🎉 Google Flow की " + filenames.length + " वीडियो अपने-आप ऐप की निजी Library में सेव हो गईं: " + filenames.join(", "));
         }
       } catch (error) {
         setStatus("Google Flow वीडियो Library में नहीं आ पाई: " + error.message);
