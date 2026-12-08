@@ -482,7 +482,7 @@ async function createStoryParts() {
     {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>⬇️ Gvid MP4 — स्वतः Library आयात</h3>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में Download पूरा होने पर वीडियो लौटते ही ऐप की निजी Library में अपने-आप सेव होगी। Gallery में नहीं जाएगी।
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में Download पूरा होने पर वीडियो लौटते ही ऐप की निजी Library में अपने-आप सेव होगी। Gallery में नहीं जाएगी।</p>
     </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>📁 मेरे सेव किए वीडियो ({savedVideos.length})</h3>
