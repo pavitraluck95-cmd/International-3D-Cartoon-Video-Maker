@@ -34,7 +34,7 @@ async function saveVideoToLibrary(blob, name, duration) {
   db.close();
 }
 
-async async function importPendingGvidVideo() {
+async function importPendingGvidVideo() {
   const bridge = window.AndroidGvidFile;
   if (!bridge || typeof bridge.getCount !== "function" || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return [];
   const count = Number(bridge.getCount());
