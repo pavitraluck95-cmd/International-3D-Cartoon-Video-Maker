@@ -241,18 +241,30 @@ function App() {
     }
   }
 
-  function prepareGvidPrompt() {
+  function buildGvidPrompt() {
     const topic = (idea || "मूषक और बागड़बिल्ला का रोमांच").trim();
-    const prompt = "Create one complete 30-second vertical 9:16 cinematic 3D cartoon story in Hindi. Original recurring characters, keep identical design throughout: BagadBilla is a strong grey cat with a white face and chest and a large moustache; Mooshak is a small brown mouse wearing an orange superhero outfit. Story topic: " + topic + ". Show a clear beginning, connected middle action and satisfying ending in one continuous story. Natural full-body motion, expressive faces, cinematic camera movement, colorful Indian setting, family-friendly comedy adventure, Hindi dialogue and synchronized sound if supported. Preserve both characters' faces, proportions, outfits and colors. No copyrighted characters, no logos, no subtitles or text. Output exactly 30 seconds, portrait 9:16, MP4.";
+    return "Create one complete 30-second vertical 9:16 cinematic 3D cartoon story in Hindi. Original recurring characters, keep identical design throughout: BagadBilla is a strong grey cat with a white face and chest and a large moustache; Mooshak is a small brown mouse wearing an orange superhero outfit. Story topic: " + topic + ". Show a clear beginning, connected middle action and satisfying ending in one continuous story. Natural full-body motion, expressive faces, cinematic camera movement, colorful Indian setting, family-friendly comedy adventure, Hindi dialogue and synchronized sound if supported. Preserve both characters' faces, proportions, outfits and colors. No copyrighted characters, no logos, no subtitles or text. Output exactly 30 seconds, portrait 9:16, MP4.";
+  }
+
+  function prepareGvidPrompt() {
+    const prompt = buildGvidPrompt();
     setProviderPrompt(prompt);
-    setStatus("Gvid के लिए 30 सेकंड का कहानी Prompt तैयार है। इसे कॉपी करके Gvid में Generate करें; डाउनलोड की MP4 नीचे से ऐप की Library में जोड़ें।");
+    setStatus("30 सेकंड का Prompt तैयार है। Gvid में पेस्ट करें; डाउनलोड MP4 को नीचे से ऐप की Library में जोड़ें।");
   }
 
   async function openGvid() {
+    const prompt = buildGvidPrompt();
+    setProviderPrompt(prompt);
     try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(prompt);
+        setStatus("आपकी कहानी का Prompt कॉपी हो गया है। Gvid खुलने पर Prompt बॉक्स में Paste करें, मॉडल/30 सेकंड/9:16 चुनकर Generate दबाएँ।");
+      } else {
+        setStatus("Prompt तैयार है। नीचे Prompt कॉपी करें, फिर Gvid में Paste करें।");
+      }
       await Browser.open({ url: "https://gvid.app/" });
     } catch (error) {
-      setStatus("Gvid नहीं खुला: " + (error.message || "नेटवर्क समस्या"));
+      setStatus("Prompt तैयार है। यदि कॉपी नहीं हुआ तो नीचे कॉपी बटन दबाएँ। Gvid खोलने में समस्या: " + (error.message || "नेटवर्क समस्या"));
     }
   }
 
@@ -404,10 +416,10 @@ async function createStoryParts() {
           
           
           <button onClick={prepareGvidPrompt} disabled={busy}>📝 मेरी 30 सेकंड की कहानी का Prompt बनाओ</button>
-          <button onClick={openGvid} disabled={busy}>🎬 Gvid में AI वीडियो बनाओ ↗</button>
+          <button onClick={openGvid} disabled={busy}>🎬 Prompt कॉपी करके Gvid खोलो ↗</button>
           <button onClick={startPublicGpuTest}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
           <p className="editor-note">ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाएगा और MP4 निजी Library में सेव करेगा। यह पहला कनेक्शन परीक्षण है।</p>
-          {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 30 सेकंड Prompt कॉपी करें</button><p className="editor-note">Gvid बाहरी ब्राउज़र में खुलेगा। वीडियो डाउनलोड होने के बाद नीचे MP4 चुनकर उसे ऐप की निजी Library में सेव करें।</p></>}
+          {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 30 सेकंड Prompt कॉपी करें</button><p className="editor-note">Gvid बाहरी ब्राउज़र में खुलेगा और Prompt पहले से कॉपी होगा। Gvid में Paste करें, मॉडल में 30 सेकंड और 9:16 उपलब्ध हों तो चुनें, Generate और Download करें। फिर नीचे MP4 चुनकर ऐप की निजी Library में सेव करें।</p></>}
         </div>
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", color: "#cbd5e1" }}>विषय बदलना चाहें? (वैकल्पिक)</summary>
