@@ -342,8 +342,10 @@ function App() {
   async function openGvid() {
     const native = window.AndroidGvid;
     if (native && typeof native.open === "function") {
-      setStatus("Google Flow का सीधा Prompt Generation पेज खुल रहा है। Prompt आप Flow में लिखें और Generate दबाएँ।");
-      native.open("");
+      const prompt = buildGvidPrompt();
+      setProviderPrompt(prompt);
+      setStatus("आपकी कहानी का Prompt अपने-आप Google Flow में भरा जा रहा है। Flow में विकल्प जाँचकर Generate दबाएँ; डाउनलोड के बाद MP4 ऐप की Library में आएगी।");
+      native.open(prompt);
       return;
     }
     window.open("https://labs.google/fx/tools/flow", "_blank");
