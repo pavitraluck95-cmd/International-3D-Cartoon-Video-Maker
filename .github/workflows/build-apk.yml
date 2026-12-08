@@ -105,8 +105,8 @@ jobs:
               super.onCreate(savedInstanceState);
               getBridge().getWebView().addJavascriptInterface(new GallerySaver(), "AndroidSaveVideo");
               getBridge().getWebView().addJavascriptInterface(new NativeSpeech(), "AndroidTTS");
-              getBridge().getWebView().addJavascriptInterface(new Google FlowLauncher(), "AndroidGoogle Flow");
-              getBridge().getWebView().addJavascriptInterface(new PendingGoogle FlowVideo(), "AndroidGoogle FlowFile");
+              getBridge().getWebView().addJavascriptInterface(new GvidLauncher(), "AndroidGvid");
+              getBridge().getWebView().addJavascriptInterface(new PendingGvidVideo(), "AndroidGvidFile");
               // The WebView may have started loading during BridgeActivity.onCreate().
               // Reload once after registering JS interfaces so AndroidTTS is exposed to page JS.
               getBridge().getWebView().post(() -> getBridge().getWebView().reload());
@@ -181,19 +181,19 @@ jobs:
               getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(
                 "(function(){var id='" + id + "',msg='" + safe + "';if(window.onNativeTtsError)window.onNativeTtsError(id,msg);try{for(var i=0;i<window.frames.length;i++){var f=window.frames[i];if(f.onNativeTtsError)f.onNativeTtsError(id,msg);}}catch(e){}})()", null));
             }
-            public class Google FlowLauncher {
+            public class GvidLauncher {
               @JavascriptInterface public void open(String prompt) {
                 runOnUiThread(() -> {
-                  Intent intent = new Intent(MainActivity.this, Google FlowActivity.class);
+                  Intent intent = new Intent(MainActivity.this, GvidActivity.class);
                   intent.putExtra("prompt", prompt == null ? "" : prompt);
                   startActivity(intent);
                 });
               }
             }
 
-            public class PendingGoogle FlowVideo {
-              private File videoFile() { return new File(getFilesDir(), "google-flow_pending.mp4"); }
-              private File nameFile() { return new File(getFilesDir(), "google-flow_pending_name.txt"); }
+            public class PendingGvidVideo {
+              private File videoFile() { return new File(getFilesDir(), "gvid_pending.mp4"); }
+              private File nameFile() { return new File(getFilesDir(), "gvid_pending_name.txt"); }
               @JavascriptInterface public synchronized String getInfo() {
                 try {
                   File f = videoFile();
@@ -364,13 +364,13 @@ jobs:
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
-          tag='<activity android:name=".Google FlowActivity" android:exported="false" android:screenOrientation="portrait" />'
+          tag='<activity android:name=".GvidActivity" android:exported="false" android:screenOrientation="portrait" />'
           if tag not in s:
               s=s.replace('</application>', tag+'\\n    </application>')
           open(p,'w').write(s)
           PY
           mkdir -p android/app/src/main/java/com/international3dcartoon/videomaker
-          cat > android/app/src/main/java/com/international3dcartoon/videomaker/Google FlowActivity.java <<'JAVA'
+          cat > android/app/src/main/java/com/international3dcartoon/videomaker/GvidActivity.java <<'JAVA'
           package com.international3dcartoon.videomaker;
           import android.app.Activity;
           import android.app.DownloadManager;
@@ -399,7 +399,7 @@ jobs:
           import android.os.Environment;
           import android.os.Build;
           import android.webkit.JavascriptInterface;
-          public class Google FlowActivity extends Activity {
+          public class GvidActivity extends Activity {
             private WebView web;
             private TextView banner;
             private String prompt = "";
@@ -414,11 +414,11 @@ jobs:
                   DownloadManager dm = (DownloadManager)getSystemService(DOWNLOAD_SERVICE);
                   try (Cursor cursor = dm.query(new DownloadManager.Query().setFilterById(id))) {
                     if (cursor == null || !cursor.moveToFirst() || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
-                      Toast.makeText(Google FlowActivity.this, "Google Flow डाउनलोड पूरा नहीं हुआ।", Toast.LENGTH_LONG).show(); return;
+                      Toast.makeText(GvidActivity.this, "Google Flow डाउनलोड पूरा नहीं हुआ।", Toast.LENGTH_LONG).show(); return;
                     }
                     Uri uri = dm.getUriForDownloadedFile(id);
                     if (uri == null) throw new Exception("डाउनलोड फ़ाइल नहीं मिली");
-                    File target = new File(getFilesDir(), "google-flow_pending.mp4");
+                    File target = new File(getFilesDir(), "gvid_pending.mp4");
                     try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(target)) {
                       if (in == null) throw new Exception("वीडियो नहीं पढ़ी जा सकी");
                       byte[] buffer = new byte[65536]; int n; while ((n=in.read(buffer))!=-1) out.write(buffer,0,n);
@@ -426,9 +426,9 @@ jobs:
                     String name = "google-flow-video.mp4";
                     int col = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE);
                     if (col >= 0 && cursor.getString(col) != null) name = cursor.getString(col);
-                    try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "google-flow_pending_name.txt"))) { out.write(name.getBytes("UTF-8")); }
-                    Toast.makeText(Google FlowActivity.this, "वीडियो डाउनलोड होकर ऐप की निजी Library में भेजने के लिए तैयार है।", Toast.LENGTH_LONG).show();
-                  } catch (Exception e) { Toast.makeText(Google FlowActivity.this, "वीडियो ऐप में लाने में समस्या: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+                    try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "gvid_pending_name.txt"))) { out.write(name.getBytes("UTF-8")); }
+                    Toast.makeText(GvidActivity.this, "वीडियो डाउनलोड होकर ऐप की निजी Library में भेजने के लिए तैयार है।", Toast.LENGTH_LONG).show();
+                  } catch (Exception e) { Toast.makeText(GvidActivity.this, "वीडियो ऐप में लाने में समस्या: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
                 }
               };
               IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
@@ -484,7 +484,7 @@ jobs:
                 "function run(){tries++;var fields=[...document.querySelectorAll('textarea,input,[contenteditable=true]')];var promptEl=fields.find(e=>e.tagName==='TEXTAREA'||(e.getAttribute('placeholder')||'').toLowerCase().includes('prompt')||(e.getAttribute('aria-label')||'').toLowerCase().includes('prompt'));if(promptEl){if(promptEl.isContentEditable){promptEl.textContent=P;promptEl.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:P}));}else setNative(promptEl,P);}" +
                 "var buttons=[...document.querySelectorAll('button,[role=button]')];var textBtn=buttons.find(b=>(b.innerText||'').trim().toLowerCase()==='text to video');if(textBtn&&textBtn.getAttribute('aria-pressed')!=='true')textBtn.click();" +
                 "var selects=[...document.querySelectorAll('select')];selects.forEach(sel=>{var opts=[...sel.options];var target=opts.find(o=>/9\\s*:\\s*16|portrait/i.test(o.text+' '+o.value));if(target){sel.value=target.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}var dur=opts.find(o=>/30\\s*(s|sec|second)/i.test(o.text+' '+o.value));if(dur){sel.value=dur.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}});" +
-                "if(promptEl){window.__google-flowAutoFilled=true;return;}if(tries<60)setTimeout(run,500);else window.__google-flowAutoFilled=false;}run();})();";
+                "if(promptEl){window.__gvidAutoFilled=true;return;}if(tries<60)setTimeout(run,500);else window.__gvidAutoFilled=false;}run();})();";
               web.evaluateJavascript(js, value -> runOnUiThread(() -> {
                 banner.setText("Prompt और उपलब्ध 9:16 / 30 सेकंड सेटिंग अपने-आप भरने की कोशिश की गई है। अब Google Flow पर Generate तुम दबाओ। अगर Prompt खाली दिखे तो वेबसाइट का फॉर्म बदला हो सकता है।");
               }));
@@ -493,7 +493,7 @@ jobs:
             @Override protected void onDestroy() { try { if (downloadReceiver != null) unregisterReceiver(downloadReceiver); } catch (Exception ignored) {} if (web != null) web.destroy(); super.onDestroy(); }
           }
           JAVA
-                    grep -q 'Google FlowActivity' android/app/src/main/AndroidManifest.xml
+                    grep -q 'GvidActivity' android/app/src/main/AndroidManifest.xml
           grep -q 'MainActivity' android/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK
