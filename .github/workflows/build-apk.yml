@@ -373,8 +373,7 @@ jobs:
           s=open(p).read()
           tag='<activity android:name=".GvidActivity" android:exported="false" android:screenOrientation="portrait" />'
           if tag not in s:
-              s=s.replace('</application>', tag+'\
-    </application>')
+              s=s.replace('</application>', tag+'\\n    </application>')
           open(p,'w').write(s)
           PY
           mkdir -p android/app/src/main/java/com/international3dcartoon/videomaker
