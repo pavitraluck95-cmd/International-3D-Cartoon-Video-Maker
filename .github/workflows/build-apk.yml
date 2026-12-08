@@ -373,7 +373,8 @@ jobs:
           s=open(p).read()
           tag='<activity android:name=".GvidActivity" android:exported="false" android:screenOrientation="portrait" />'
           if tag not in s:
-              s=s.replace('</application>', tag+'\\n    </application>')
+              s=s.replace('</application>', tag+'\
+    </application>')
           open(p,'w').write(s)
           PY
           mkdir -p android/app/src/main/java/com/international3dcartoon/videomaker
@@ -425,7 +426,9 @@ jobs:
                     }
                     Uri uri = dm.getUriForDownloadedFile(id);
                     if (uri == null) throw new Exception("डाउनलोड फ़ाइल नहीं मिली");
-                    int slot = 0; while (slot < 4 && new File(getFilesDir(), "gvid_pending_" + slot + ".mp4").exists()) slot++;\n                    if (slot >= 4) throw new Exception("चार वीडियो पहले से कतार में हैं");\n                    File target = new File(getFilesDir(), "gvid_pending_" + slot + ".mp4");
+                    int slot = 0; while (slot < 4 && new File(getFilesDir(), "gvid_pending_" + slot + ".mp4").exists()) slot++;
+                    if (slot >= 4) throw new Exception("चार वीडियो पहले से कतार में हैं");
+                    File target = new File(getFilesDir(), "gvid_pending_" + slot + ".mp4");
                     try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(target)) {
                       if (in == null) throw new Exception("वीडियो नहीं पढ़ी जा सकी");
                       byte[] buffer = new byte[65536]; int n; while ((n=in.read(buffer))!=-1) out.write(buffer,0,n);
@@ -477,7 +480,8 @@ jobs:
                   req.setDescription("Google Flow वीडियो डाउनलोड हो रही है");
                   req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                   req.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, disposition, mime));
-                  long downloadId = ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);\n                  synchronized (activeDownloadIds) { activeDownloadIds.add(downloadId); }
+                  long downloadId = ((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+                  synchronized (activeDownloadIds) { activeDownloadIds.add(downloadId); }
                   Toast.makeText(this, "डाउनलोड शुरू हो गया। पूरा होने पर MP4 अपने-आप ऐप की Library में आएगी।", Toast.LENGTH_LONG).show();
                 } catch (Exception e) { Toast.makeText(this, "डाउनलोड शुरू नहीं हुआ: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
               });
