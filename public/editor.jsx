@@ -348,10 +348,11 @@ function App() {
 
   async function openGvid(partIndex = null) {
     const native = window.AndroidGvid;
-    let parts = scenePrompts;
+    let parts = window.__flowScenePrompts || scenePrompts;
     if (!parts.length) {
       parts = await createStoryParts();
       if (!parts || !parts.length) return;
+      window.__flowScenePrompts = parts;
     }
     const index = partIndex === null ? (currentFlowPart < 0 ? 0 : currentFlowPart) : partIndex;
     const part = parts[index];
@@ -414,6 +415,7 @@ function App() {
 
 async function createStoryParts() {
     if (busy) return;
+    window.__flowScenePrompts = [];
     setBusy(true); setScenePrompts([]); setStoryInfo(null);
     setStatus("ChatGPT एक पूरी कहानी को चार लगातार भागों में बाँट रहा है…");
     try {
@@ -423,6 +425,8 @@ async function createStoryParts() {
       if (!Array.isArray(data.scenes) || data.scenes.length !== 4) throw new Error("चार भागों की पूरी कहानी नहीं मिली।");
       const durations=[8,8,8,6];
       const parts=data.scenes.map((s,i)=>({n:i+1,duration:durations[i],visual:String(s.visual||""),dialogue:String(s.dialogue||""),imagePrompt:String(s.imagePrompt||s.visual||"")+" ONE CONTINUOUS STORY — part "+(i+1)+" of 4. Exact clip duration "+durations[i]+" seconds. Continue directly from the previous part, preserving identical characters, faces, outfits, colors, props, location, lighting and camera direction. End with action leading into the next part. Vertical 9:16 cinematic 3D cartoon, smooth family-friendly motion, Hindi dialogue."}));
+      // Stable queue: the one-time download listener must reuse this exact story.
+      window.__flowScenePrompts = parts;
       setScenePrompts(parts); setStoryInfo({title:data.title||idea,characterBible:data.characterBible||""});
       setCurrentFlowPart(-1);
       setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 8 + 8 + 8 + 6 = 30 सेकंड।");
