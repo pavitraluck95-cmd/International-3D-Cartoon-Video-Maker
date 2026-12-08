@@ -34,8 +34,8 @@ async function saveVideoToLibrary(blob, name, duration) {
   db.close();
 }
 
-async function importPendingGoogle FlowVideo() {
-  const bridge = window.AndroidGoogle FlowFile;
+async function importPendingGvidVideo() {
+  const bridge = window.AndroidGvidFile;
   if (!bridge || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return null;
   const raw = bridge.getInfo();
   if (!raw) return null;
@@ -246,7 +246,7 @@ function App() {
       if (importing) return;
       importing = true;
       try {
-        const filename = await importPendingGoogle FlowVideo();
+        const filename = await importPendingGvidVideo();
         if (filename) {
           await refreshSavedVideos();
           setStatus("🎉 " + filename + " अपने-आप ऐप की निजी Library में सेव हो गई। Gallery में नहीं भेजी गई।");
