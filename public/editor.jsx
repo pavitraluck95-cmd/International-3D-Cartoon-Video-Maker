@@ -398,9 +398,9 @@ async function createStoryParts() {
       
       <label htmlFor="story-oneclick" style={{display:"block",textAlign:"left",margin:"18px 0 6px"}}>वीडियो का विषय</label>
       <textarea id="story-oneclick" value={idea} onChange={event=>setIdea(event.target.value)} style={{width:"100%",minHeight:90}} placeholder="कहानी का विषय लिखें…"/>
-      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी का Prompt कॉपी करके Gvid खोलो</button>
+      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी तैयार करके Gvid खोलो</button>
       {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:110,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt फिर से कॉपी करें</button></>}
-      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में Prompt Paste करो, Generate दबाओ और तैयार MP4 Download करो। फिर नीचे MP4 चुनकर ऐप की निजी Library में सेव करो।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में कहानी का Prompt अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और तैयार MP4 Download करो।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
@@ -411,9 +411,9 @@ async function createStoryParts() {
         <div className="director-actions">
           <label htmlFor="story" style={{display:"block",marginBottom:6}}>वीडियो का विषय लिखें</label>
           <textarea id="story" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="उदाहरण: बागड़बिल्ला और मूषक की बॉक्सिंग रिंग में मजेदार लड़ाई…" />
-          <button onClick={openGvid} disabled={busy}>🎬 कहानी का Prompt कॉपी करके Gvid खोलो</button>
+          <button onClick={openGvid} disabled={busy}>🎬 कहानी तैयार करके Gvid खोलो</button>
           {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 Prompt फिर से कॉपी करें</button></>}
-          <p className="editor-note">Gvid में Prompt Paste करो, उपलब्ध हो तो 30 सेकंड और 9:16 चुनो, Generate दबाओ और MP4 Download करो। फिर नीचे डाउनलोड की गई MP4 चुनकर Library में सेव करो।</p>
+          <p className="editor-note">Gvid में Prompt और उपलब्ध 9:16 / 30 सेकंड सेटिंग अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और MP4 Download करो। अभी डाउनलोड के बाद MP4 को ऐप Library में जोड़ने के लिए फ़ाइल चुननी पड़ती है।</p>
         </div>
         <p className="editor-status">{status}</p>
         {storyInfo && <p className="editor-note"><strong>{storyInfo.title}</strong><br/>किरदारों की निरंतरता: {storyInfo.characterBible}</p>}
