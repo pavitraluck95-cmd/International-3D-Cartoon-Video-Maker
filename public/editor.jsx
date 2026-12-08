@@ -34,27 +34,27 @@ async function saveVideoToLibrary(blob, name, duration) {
   db.close();
 }
 
-async function importPendingGvidVideo() {
-  const bridge = window.AndroidGvidFile;
+async function importPendingGoogle FlowVideo() {
+  const bridge = window.AndroidGoogle FlowFile;
   if (!bridge || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return null;
   const raw = bridge.getInfo();
   if (!raw) return null;
   const info = JSON.parse(raw);
   const size = Number(info.size);
-  if (!Number.isFinite(size) || size < 1024 || size > 300 * 1024 * 1024) throw new Error("Gvid MP4 का आकार मान्य नहीं है।");
+  if (!Number.isFinite(size) || size < 1024 || size > 300 * 1024 * 1024) throw new Error("Google Flow MP4 का आकार मान्य नहीं है।");
   const parts = [];
   const chunkSize = 192 * 1024;
   for (let offset = 0; offset < size; offset += chunkSize) {
     const encoded = bridge.readChunk(offset, chunkSize);
-    if (!encoded) throw new Error("Gvid MP4 का एक हिस्सा पढ़ा नहीं जा सका।");
+    if (!encoded) throw new Error("Google Flow MP4 का एक हिस्सा पढ़ा नहीं जा सका।");
     const binary = atob(encoded);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     parts.push(bytes);
   }
   const blob = new Blob(parts, { type: "video/mp4" });
-  if (blob.size !== size) throw new Error("Gvid MP4 अधूरी पढ़ी गई।");
-  const filename = (info.name || "gvid-video.mp4").replace(/[^A-Za-z0-9._-]/g, "_");
+  if (blob.size !== size) throw new Error("Google Flow MP4 अधूरी पढ़ी गई।");
+  const filename = (info.name || "google-flow-video.mp4").replace(/[^A-Za-z0-9._-]/g, "_");
   await saveVideoToLibrary(blob, filename, 30);
   if (typeof bridge.clearPending === "function") bridge.clearPending();
   return filename;
@@ -246,23 +246,23 @@ function App() {
       if (importing) return;
       importing = true;
       try {
-        const filename = await importPendingGvidVideo();
+        const filename = await importPendingGoogle FlowVideo();
         if (filename) {
           await refreshSavedVideos();
           setStatus("🎉 " + filename + " अपने-आप ऐप की निजी Library में सेव हो गई। Gallery में नहीं भेजी गई।");
         }
       } catch (error) {
-        setStatus("Gvid वीडियो Library में नहीं आ पाई: " + error.message);
+        setStatus("Google Flow वीडियो Library में नहीं आ पाई: " + error.message);
       } finally { importing = false; }
     };
     readVideoLibrary().then(setSavedVideos).catch(error => setStatus("सेव बॉक्स नहीं खुला: " + error.message));
     sync();
-    window.addEventListener("native-gvid-download-ready", sync);
+    window.addEventListener("native-google-flow-download-ready", sync);
     window.addEventListener("focus", sync);
     window.addEventListener("pageshow", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
-      window.removeEventListener("native-gvid-download-ready", sync);
+      window.removeEventListener("native-google-flow-download-ready", sync);
       window.removeEventListener("focus", sync);
       window.removeEventListener("pageshow", sync);
       document.removeEventListener("visibilitychange", sync);
@@ -290,27 +290,27 @@ function App() {
     }
   }
 
-  function buildGvidPrompt() {
+  function buildGoogle FlowPrompt() {
     const topic = (idea || "मूषक और बागड़बिल्ला का रोमांच").trim();
     return "Create one complete 30-second vertical 9:16 cinematic 3D cartoon story in Hindi. Original recurring characters, keep identical design throughout: BagadBilla is a strong grey cat with a white face and chest and a large moustache; Mooshak is a small brown mouse wearing an orange superhero outfit. Story topic: " + topic + ". Show a clear beginning, connected middle action and satisfying ending in one continuous story. Natural full-body motion, expressive faces, cinematic camera movement, colorful Indian setting, family-friendly comedy adventure, Hindi dialogue and synchronized sound if supported. Preserve both characters' faces, proportions, outfits and colors. No copyrighted characters, no logos, no subtitles or text. Output exactly 30 seconds, portrait 9:16, MP4.";
   }
 
-  function prepareGvidPrompt() {
-    const prompt = buildGvidPrompt();
+  function prepareGoogle FlowPrompt() {
+    const prompt = buildGoogle FlowPrompt();
     setProviderPrompt(prompt);
-    setStatus("30 सेकंड का Prompt तैयार है। Gvid में पेस्ट करें; डाउनलोड MP4 को नीचे से ऐप की Library में जोड़ें।");
+    setStatus("वीडियो के लिए Prompt तैयार है। Google Flow में उपलब्ध विकल्प जाँचें; डाउनलोड की गई MP4 को ऐप की Library में जोड़ें।");
   }
 
-  async function openGvid() {
-    const prompt = buildGvidPrompt();
+  async function openGoogle Flow() {
+    const prompt = buildGoogle FlowPrompt();
     setProviderPrompt(prompt);
-    const native = window.AndroidGvid;
+    const native = window.AndroidGoogle Flow;
     if (native && typeof native.open === "function") {
-      setStatus("Gvid ऐप के अंदर खुल रहा है। Prompt और उपलब्ध सेटिंग अपने-आप भरने की कोशिश होगी; Generate तुम दबाओगे।");
+      setStatus("Google Flow खुल रहा है। लॉगिन के बाद Prompt भरने की कोशिश होगी; Generate और Download आपको दबाना होगा।");
       native.open(prompt);
       return;
     }
-    setStatus("इस APK में Gvid का अंदरूनी ऑटो-फिल WebView उपलब्ध नहीं है। नवीनतम APK बनाना होगा।");
+    setStatus("इस APK में Google Flow का अंदरूनी ऑटो-फिल WebView उपलब्ध नहीं है। नवीनतम APK बनाना होगा।");
   }
 
   async function startPublicGpuTest() {
@@ -447,22 +447,22 @@ async function createStoryParts() {
       
       <label htmlFor="story-oneclick" style={{display:"block",textAlign:"left",margin:"18px 0 6px"}}>वीडियो का विषय</label>
       <textarea id="story-oneclick" value={idea} onChange={event=>setIdea(event.target.value)} style={{width:"100%",minHeight:90}} placeholder="कहानी का विषय लिखें…"/>
-      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी तैयार करके Gvid खोलो</button>
+      <button onClick={openGoogle Flow} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 कहानी तैयार करके Google Flow खोलो</button>
       {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:110,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{marginTop:8,padding:10}}>📋 Prompt फिर से कॉपी करें</button></>}
-      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में कहानी का Prompt अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और तैयार MP4 Download करो।</p>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Google Flow में कहानी का Prompt अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और तैयार MP4 Download करो।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
-        <button type="button" onClick={openGvid} className="back-link" aria-label="Gvid AI वीडियो खोलें">🎬 Gvid खोलें ↗</button>
+        <button type="button" onClick={openGoogle Flow} className="back-link" aria-label="Google Flow AI वीडियो खोलें">🎬 Google Flow खोलें ↗</button>
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
           <label htmlFor="story" style={{display:"block",marginBottom:6}}>वीडियो का विषय लिखें</label>
           <textarea id="story" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="उदाहरण: बागड़बिल्ला और मूषक की बॉक्सिंग रिंग में मजेदार लड़ाई…" />
-          <button onClick={openGvid} disabled={busy}>🎬 कहानी तैयार करके Gvid खोलो</button>
+          <button onClick={openGoogle Flow} disabled={busy}>🎬 कहानी तैयार करके Google Flow खोलो</button>
           {providerPrompt && <><textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)}>📋 Prompt फिर से कॉपी करें</button></>}
-          <p className="editor-note">Gvid में Prompt और उपलब्ध 9:16 / 30 सेकंड सेटिंग अपने-आप भरने की कोशिश होगी। तुम केवल Generate दबाओ और MP4 Download करो। अभी डाउनलोड के बाद MP4 को ऐप Library में जोड़ने के लिए फ़ाइल चुननी पड़ती है।</p>
+          <p className="editor-note">Google Flow में Prompt भरने की कोशिश होगी। Veo 3.1 Lite में हर क्लिप की अवधि और 9:16 सेटिंग जाँचें। Generate और Download के बाद चारों MP4 चुनकर जोड़ें।</p>
         </div>
         <p className="editor-status">{status}</p>
         {storyInfo && <p className="editor-note"><strong>{storyInfo.title}</strong><br/>किरदारों की निरंतरता: {storyInfo.characterBible}</p>}
@@ -483,8 +483,8 @@ async function createStoryParts() {
 
     {show3d && <section style={{ maxWidth: 900, margin: "18px auto", padding: 12, border: "1px solid #16a085", borderRadius: 14, background: "#111827" }}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"4px 6px"}}><strong>🎭 30 सेकंड 3D वीडियो निर्माण</strong><button onClick={() => setShow3d(false)}>बंद करें</button></div><iframe title="3D MP4 निर्माता" src={`/3d-video.html?embedded=1&idea=${encodeURIComponent(idea || "बागड़बिल्ला और मूषक की कहानी")}`} style={{width:"100%",height:680,border:0,borderRadius:10,background:"#0b1020"}} allow="autoplay" /></section>}
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
-      <h3>⬇️ Gvid MP4 — स्वतः Library आयात</h3>
-      <p style={{fontSize:13,color:"#cbd5e1"}}>Gvid में Download पूरा होने पर वीडियो लौटते ही ऐप की निजी Library में अपने-आप सेव होगी। Gallery में नहीं जाएगी।</p>
+      <h3>⬇️ Google Flow MP4 — स्वतः Library आयात</h3>
+      <p style={{fontSize:13,color:"#cbd5e1"}}>Google Flow में Download पूरा होने पर वीडियो लौटते ही ऐप की निजी Library में अपने-आप सेव होगी। Gallery में नहीं जाएगी।</p>
     </section>
     <section style={{ maxWidth: 900, margin: "18px auto", padding: 18, border: "1px solid #46536a", borderRadius: 14, background: "#111827" }}>
       <h3>📁 मेरे सेव किए वीडियो ({savedVideos.length})</h3>
