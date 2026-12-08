@@ -241,6 +241,21 @@ function App() {
     }
   }
 
+  function prepareGvidPrompt() {
+    const topic = (idea || "मूषक और बागड़बिल्ला का रोमांच").trim();
+    const prompt = "Create one complete 30-second vertical 9:16 cinematic 3D cartoon story in Hindi. Original recurring characters, keep identical design throughout: BagadBilla is a strong grey cat with a white face and chest and a large moustache; Mooshak is a small brown mouse wearing an orange superhero outfit. Story topic: " + topic + ". Show a clear beginning, connected middle action and satisfying ending in one continuous story. Natural full-body motion, expressive faces, cinematic camera movement, colorful Indian setting, family-friendly comedy adventure, Hindi dialogue and synchronized sound if supported. Preserve both characters' faces, proportions, outfits and colors. No copyrighted characters, no logos, no subtitles or text. Output exactly 30 seconds, portrait 9:16, MP4.";
+    setProviderPrompt(prompt);
+    setStatus("Gvid के लिए 30 सेकंड का कहानी Prompt तैयार है। इसे कॉपी करके Gvid में Generate करें; डाउनलोड की MP4 नीचे से ऐप की Library में जोड़ें।");
+  }
+
+  async function openGvid() {
+    try {
+      await Browser.open({ url: "https://gvid.app/" });
+    } catch (error) {
+      setStatus("Gvid नहीं खुला: " + (error.message || "नेटवर्क समस्या"));
+    }
+  }
+
   async function startPublicGpuTest() {
     if (busy) return;
     setBusy(true);
@@ -381,13 +396,15 @@ async function createStoryParts() {
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
-        <a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer" className="back-link" aria-label="Google Flow खोलें">🎬 Google Flow खोलें ↗</a>
+        <button type="button" onClick={openGvid} className="back-link" aria-label="Gvid AI वीडियो खोलें">🎬 Gvid खोलें ↗</button>
       </header>
       <section className="director-bar" id="ai-video-studio">
         <div className="director-actions">
           <button onClick={createStoryParts} disabled={busy}>📖 एक कहानी के चार भाग तैयार करें</button>
           
           
+          <button onClick={prepareGvidPrompt} disabled={busy}>📝 मेरी 30 सेकंड की कहानी का Prompt बनाओ</button>
+          <button onClick={openGvid} disabled={busy}>🎬 Gvid में AI वीडियो बनाओ ↗</button>
           <button onClick={startPublicGpuTest}>🎬 सार्वजनिक AI GPU से वीडियो टेस्ट करें</button>
           <p className="editor-note">ऐप सीधे सार्वजनिक Wan2.2 GPU से छोटा AI वीडियो बनवाएगा और MP4 निजी Library में सेव करेगा। यह पहला कनेक्शन परीक्षण है।</p>
           {providerPrompt && <textarea readOnly value={providerPrompt} style={{width:"100%",minHeight:120,marginTop:10}}/>}
