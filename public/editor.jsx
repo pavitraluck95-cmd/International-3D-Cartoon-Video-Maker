@@ -257,10 +257,12 @@ function App() {
     };
     readVideoLibrary().then(setSavedVideos).catch(error => setStatus("सेव बॉक्स नहीं खुला: " + error.message));
     sync();
+    window.addEventListener("native-gvid-download-ready", sync);
     window.addEventListener("focus", sync);
     window.addEventListener("pageshow", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
+      window.removeEventListener("native-gvid-download-ready", sync);
       window.removeEventListener("focus", sync);
       window.removeEventListener("pageshow", sync);
       document.removeEventListener("visibilitychange", sync);
