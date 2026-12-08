@@ -38,7 +38,8 @@ async function importPendingGvidVideo() {
   const bridge = window.AndroidGvidFile;
   if (!bridge || typeof bridge.getCount !== "function" || typeof bridge.getInfo !== "function" || typeof bridge.readChunk !== "function") return [];
   const count = Number(bridge.getCount());
-  if (!Number.isInteger(count) || count < 1) return [];
+  // Wait until all four Flow downloads are present. Never clear a partial queue.
+  if (!Number.isInteger(count) || count < 4) return [];
   const imported = [];
   for (let index = 0; index < Math.min(count, 4); index++) {
     const raw = bridge.getInfo(index);
@@ -92,7 +93,8 @@ async function importPendingGvidVideo() {
     await saveVideoToLibrary(finalBlob, "international-cartoon-story-30s-" + Date.now() + ".mp4", 30);
     imported.push("30-second-final-video.mp4");
   }
-  if (typeof bridge.clearPending === "function") bridge.clearPending();
+  // Keep the native queue intact unless the final 30-second MP4 was saved.
+  if (imported.length === 5 && typeof bridge.clearPending === "function") bridge.clearPending();
   return imported;
 }
 
