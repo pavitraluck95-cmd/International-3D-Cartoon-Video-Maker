@@ -312,12 +312,12 @@ function runFfmpeg(args) {
 }
 
 
-// Join three downloaded Flow MP4 clips. This is stitching, not AI generation.
+// Join four downloaded Flow MP4 clips into one 30-second file. This is stitching, not AI generation.
 app.post("/api/merge-flow-clips", async (req, res) => {
   const clips = req.body && req.body.clips;
-  const durations = [7, 8, 8, 7];
+  const durations = [8, 8, 8, 6];
   if (!Array.isArray(clips) || clips.length !== 4) {
-    return res.status(400).json({ error: "एक ही कहानी के चार भाग क्रम में दें: 7, 8, 8 और 7 सेकंड।" });
+    return res.status(400).json({ error: "एक ही कहानी के चार भाग क्रम में दें: 8, 8, 8 और 6 सेकंड।" });
   }
   if (!ffmpegPath) return res.status(503).json({ error: "वीडियो जोड़ने का इंजन उपलब्ध नहीं है।" });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "story-merge-"));
