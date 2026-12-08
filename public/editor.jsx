@@ -255,17 +255,13 @@ function App() {
   async function openGvid() {
     const prompt = buildGvidPrompt();
     setProviderPrompt(prompt);
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(prompt);
-        setStatus("तुम्हारा 30 सेकंड का Prompt कॉपी हो गया है। Gvid में Prompt बॉक्स पर Paste करो, उपलब्ध हो तो 9:16 और 30 सेकंड चुनो, फिर Generate और Download दबाओ।");
-      } else {
-        setStatus("Prompt तैयार है। नीचे कॉपी बटन दबाकर Gvid में Paste करो।");
-      }
-      await Browser.open({ url: "https://gvid.app/" });
-    } catch (error) {
-      setStatus("Prompt तैयार है। Gvid खोलने में समस्या: " + (error.message || "नेटवर्क समस्या"));
+    const native = window.AndroidGvid;
+    if (native && typeof native.open === "function") {
+      setStatus("Gvid ऐप के अंदर खुल रहा है। Prompt और उपलब्ध सेटिंग अपने-आप भरने की कोशिश होगी; Generate तुम दबाओगे।");
+      native.open(prompt);
+      return;
     }
+    setStatus("इस APK में Gvid का अंदरूनी ऑटो-फिल WebView उपलब्ध नहीं है। नवीनतम APK बनाना होगा।");
   }
 
   async function startPublicGpuTest() {
