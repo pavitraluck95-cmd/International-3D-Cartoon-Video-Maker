@@ -182,10 +182,11 @@ jobs:
                 "(function(){var id='" + id + "',msg='" + safe + "';if(window.onNativeTtsError)window.onNativeTtsError(id,msg);try{for(var i=0;i<window.frames.length;i++){var f=window.frames[i];if(f.onNativeTtsError)f.onNativeTtsError(id,msg);}}catch(e){}})()", null));
             }
             public class GvidLauncher {
-              @JavascriptInterface public void open(String prompt) {
+              @JavascriptInterface public void open(String prompt, int durationSeconds) {
                 runOnUiThread(() -> {
                   Intent intent = new Intent(MainActivity.this, GvidActivity.class);
                   intent.putExtra("prompt", prompt == null ? "" : prompt);
+                  intent.putExtra("durationSeconds", durationSeconds);
                   startActivity(intent);
                 });
               }
@@ -410,6 +411,7 @@ jobs:
             private WebView web;
             private TextView banner;
             private String prompt = "";
+            private int durationSeconds = 8;
             private final java.util.Set<Long> activeDownloadIds = new java.util.HashSet<>();
             private BroadcastReceiver downloadReceiver;
             private void registerDownloadReceiver() {
@@ -448,6 +450,8 @@ jobs:
               super.onCreate(state);
               setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
               prompt = getIntent().getStringExtra("prompt");
+              durationSeconds = getIntent().getIntExtra("durationSeconds", 8);
+              if (durationSeconds != 6 && durationSeconds != 8) durationSeconds = 8;
               registerDownloadReceiver();
               if (prompt == null) prompt = "";
               LinearLayout root = new LinearLayout(this);
@@ -490,13 +494,13 @@ jobs:
             }
             private void injectForm() {
               String safe = org.json.JSONObject.quote(prompt);
-              String js = "(function(){var P=" + safe + ";var tries=0;function setNative(el,val){var p=el;while(p&&!Object.getOwnPropertyDescriptor(p,'value'))p=Object.getPrototypeOf(p);var d=p&&Object.getOwnPropertyDescriptor(p,'value');if(d&&d.set)d.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}" +
+              String js = "(function(){var P=" + safe + ";var D=" + durationSeconds + ";var tries=0;function setNative(el,val){var p=el;while(p&&!Object.getOwnPropertyDescriptor(p,'value'))p=Object.getPrototypeOf(p);var d=p&&Object.getOwnPropertyDescriptor(p,'value');if(d&&d.set)d.set.call(el,val);else el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}" +
                 "function run(){tries++;var fields=[...document.querySelectorAll('textarea,input,[contenteditable=true]')];var promptEl=fields.find(e=>e.tagName==='TEXTAREA'||(e.getAttribute('placeholder')||'').toLowerCase().includes('prompt')||(e.getAttribute('aria-label')||'').toLowerCase().includes('prompt'));if(promptEl){if(promptEl.isContentEditable){promptEl.textContent=P;promptEl.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:P}));}else setNative(promptEl,P);}" +
                 "var buttons=[...document.querySelectorAll('button,[role=button]')];var textBtn=buttons.find(b=>(b.innerText||'').trim().toLowerCase()==='text to video');if(textBtn&&textBtn.getAttribute('aria-pressed')!=='true')textBtn.click();" +
-                "var selects=[...document.querySelectorAll('select')];selects.forEach(sel=>{var opts=[...sel.options];var target=opts.find(o=>/9\\s*:\\s*16|portrait/i.test(o.text+' '+o.value));if(target){sel.value=target.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}var dur=opts.find(o=>/30\\s*(s|sec|second)/i.test(o.text+' '+o.value));if(dur){sel.value=dur.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}});" +
+                "var selects=[...document.querySelectorAll('select')];selects.forEach(sel=>{var opts=[...sel.options];var target=opts.find(o=>/9\\s*:\\s*16|portrait/i.test(o.text+' '+o.value));if(target){sel.value=target.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}var dur=opts.find(o=>new RegExp('(^|\\\\D)'+D+'\\\\s*(s|sec|second)','i').test(o.text+' '+o.value));if(dur){sel.value=dur.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}});" +
                 "if(promptEl){window.__gvidAutoFilled=true;return;}if(tries<60)setTimeout(run,500);else window.__gvidAutoFilled=false;}run();})();";
               web.evaluateJavascript(js, value -> runOnUiThread(() -> {
-                banner.setText("Prompt और उपलब्ध 9:16 / 30 सेकंड सेटिंग अपने-आप भरने की कोशिश की गई है। अब Google Flow पर Generate तुम दबाओ। अगर Prompt खाली दिखे तो वेबसाइट का फॉर्म बदला हो सकता है।");
+                banner.setText("भाग का Prompt और उपलब्ध " + durationSeconds + " सेकंड / 9:16 सेटिंग भरने की कोशिश की गई है। अब Google Flow पर Generate और Download दबाएँ।");
               }));
             }
             @Override public void onBackPressed() { if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
