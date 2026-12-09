@@ -346,6 +346,22 @@ function App() {
     setStatus("वीडियो के लिए Prompt तैयार है। Google Flow में उपलब्ध विकल्प जाँचें; डाउनलोड की गई MP4 को ऐप की Library में जोड़ें।");
   }
 
+  // The simplified Prompt Generation screen must open Flow immediately; do not
+  // block navigation on the optional AI-Director network request.
+  function openFlowPromptPage() {
+    const prompt = buildGvidPrompt();
+    setProviderPrompt(prompt);
+    window.__flowAutoQueueActive = false;
+    const native = window.AndroidGvid;
+    setStatus("Google Flow वीडियो पेज खोला जा रहा है। Prompt तैयार है; Flow में उपलब्ध मॉडल और अवधि चुनें।");
+    if (native && typeof native.open === "function") {
+      native.open(prompt, 8);
+      return;
+    }
+    try { window.open("https://labs.google/fx/tools/flow", "_blank"); }
+    catch (_) { window.location.href = "https://labs.google/fx/tools/flow"; }
+  }
+
   async function openGvid(partIndex = null) {
     const native = window.AndroidGvid;
     let parts = window.__flowScenePrompts || scenePrompts;
@@ -517,7 +533,7 @@ async function createStoryParts() {
       <div style={{ fontSize: 48 }}>🎬</div>
       <h2>Google Flow — Prompt Generation</h2>
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>सीधे Google Flow का वीडियो बनाने वाला पेज खोलें। वहाँ Prompt बॉक्स में अपनी कहानी लिखें और Generate दबाएँ।</p>
-      <button onClick={openGvid} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 सीधा Prompt Generation पेज खोलें</button>
+      <button onClick={openFlowPromptPage} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 सीधा Prompt Generation पेज खोलें</button>
       <p style={{fontSize:13,color:"#cbd5e1",marginTop:14}}>Flow में उपलब्ध मॉडल, अवधि और 9:16 विकल्प वहीं चुनें। वीडियो डाउनलोड करने के बाद ऐप में लौटें; MP4 आयात सुविधा उपलब्ध होने पर Library में सेव होगी।</p>
     </section> : <>
       <header className="editor-header">
