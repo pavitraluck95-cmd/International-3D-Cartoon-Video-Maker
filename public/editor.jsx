@@ -532,9 +532,10 @@ async function createStoryParts() {
     {isOneClick ? <section style={{ padding: "32px 20px", textAlign: "center", maxWidth: 560, margin: "8vh auto" }}>
       <div style={{ fontSize: 48 }}>🎬</div>
       <h2>Google Flow — Prompt Generation</h2>
-      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>सीधे Google Flow का वीडियो बनाने वाला पेज खोलें। वहाँ Prompt बॉक्स में अपनी कहानी लिखें और Generate दबाएँ।</p>
-      <button onClick={openFlowPromptPage} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#2563eb", color:"#fff" }}>🎬 सीधा Prompt Generation पेज खोलें</button>
-      <p style={{fontSize:13,color:"#cbd5e1",marginTop:14}}>Flow में उपलब्ध मॉडल, अवधि और 9:16 विकल्प वहीं चुनें। वीडियो डाउनलोड करने के बाद ऐप में लौटें; MP4 आयात सुविधा उपलब्ध होने पर Library में सेव होगी।</p>
+      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>पहले ऐप में अपनी कहानी का Prompt बनाएं। Prompt नीचे दिखाई देगा; फिर Google Flow खोलें।</p>
+      <button onClick={prepareGvidPrompt} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#15803d", color:"#fff" }}>✍️ मेरा वीडियो Prompt बनाएं</button>
+      {providerPrompt && <><textarea readOnly value={providerPrompt} aria-label="तैयार वीडियो Prompt" style={{width:"100%",minHeight:220,marginTop:14,padding:12,borderRadius:10,textAlign:"left",fontSize:14}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{padding:12,width:"100%",marginTop:8}}>📋 Prompt कॉपी करें</button><button onClick={openFlowPromptPage} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", marginTop:10, background:"#2563eb", color:"#fff" }}>🌐 तैयार Prompt के साथ Google Flow खोलें</button></>}
+      <p style={{fontSize:13,color:"#cbd5e1",marginTop:14}}>Prompt ऐप में ही तैयार होता है। Flow का पेज नेटवर्क से न खुले तो पहले इंटरनेट/DNS कनेक्शन ठीक करना होगा।</p>
     </section> : <>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
