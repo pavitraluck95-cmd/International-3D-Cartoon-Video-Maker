@@ -348,18 +348,16 @@ function App() {
 
   // The simplified Prompt Generation screen must open Flow immediately; do not
   // block navigation on the optional AI-Director network request.
-  function openFlowPromptPage() {
-    const prompt = buildGvidPrompt();
-    setProviderPrompt(prompt);
-    window.__flowAutoQueueActive = false;
-    const native = window.AndroidGvid;
-    setStatus("Google Flow वीडियो पेज खोला जा रहा है। Prompt तैयार है; Flow में उपलब्ध मॉडल और अवधि चुनें।");
-    if (native && typeof native.open === "function") {
-      native.open(prompt, 8);
-      return;
+  async function openFlowPromptPage() {
+    // Always start the same four-part 30-second workflow used by the Library merger.
+    // Never send the full 30-second prompt with an 8-second duration.
+    let parts = window.__flowScenePrompts || scenePrompts;
+    if (!Array.isArray(parts) || parts.length !== 4) {
+      parts = await createStoryParts();
     }
-    try { window.open("https://labs.google/fx/tools/flow", "_blank"); }
-    catch (_) { window.location.href = "https://labs.google/fx/tools/flow"; }
+    if (!parts || parts.length !== 4) return;
+    window.__flowAutoQueueActive = true;
+    await openGvid(0);
   }
 
   async function openGvid(partIndex = null) {
@@ -534,7 +532,7 @@ async function createStoryParts() {
       <h2>Google Flow — Prompt Generation</h2>
       <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>पहले ऐप में अपनी कहानी का Prompt बनाएं। Prompt नीचे दिखाई देगा; फिर Google Flow खोलें।</p>
       <button onClick={prepareGvidPrompt} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#15803d", color:"#fff" }}>✍️ मेरा वीडियो Prompt बनाएं</button>
-      {providerPrompt && <><textarea readOnly value={providerPrompt} aria-label="तैयार वीडियो Prompt" style={{width:"100%",minHeight:220,marginTop:14,padding:12,borderRadius:10,textAlign:"left",fontSize:14}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{padding:12,width:"100%",marginTop:8}}>📋 Prompt कॉपी करें</button><button onClick={openFlowPromptPage} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", marginTop:10, background:"#2563eb", color:"#fff" }}>🌐 तैयार Prompt के साथ Google Flow खोलें</button></>}
+      {providerPrompt && <><textarea readOnly value={providerPrompt} aria-label="तैयार वीडियो Prompt" style={{width:"100%",minHeight:220,marginTop:14,padding:12,borderRadius:10,textAlign:"left",fontSize:14}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{padding:12,width:"100%",marginTop:8}}>📋 Prompt कॉपी करें</button><button onClick={openFlowPromptPage} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", marginTop:10, background:"#2563eb", color:"#fff" }}>🌐 30 सेकंड की वीडियो बनाना शुरू करें</button></>}
       <p style={{fontSize:13,color:"#cbd5e1",marginTop:14}}>Prompt ऐप में ही तैयार होता है। Flow का पेज नेटवर्क से न खुले तो पहले इंटरनेट/DNS कनेक्शन ठीक करना होगा।</p>
     </section> : <>
       <header className="editor-header">
