@@ -247,7 +247,7 @@ function App() {
   const [audioUrl, setAudioUrl] = useState("");
   const [clipNovaLink, setClipNovaLink] = useState("");
   const [clipNovaPrompt, setClipNovaPrompt] = useState("");
-  const [providerPrompt, setProviderPrompt] = useState("");
+  const [providerPrompt, setProviderPrompt] = useState(() => isOneClick ? buildGvidPrompt() : "");
   const [scenePrompts, setScenePrompts] = useState([]);
   const [currentFlowPart, setCurrentFlowPart] = useState(-1);
 
