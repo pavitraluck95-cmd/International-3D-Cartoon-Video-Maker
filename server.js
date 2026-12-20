@@ -247,7 +247,7 @@ app.post("/api/ai-director", async (req, res) => {
   const idea = typeof req.body?.idea === "string" ? req.body.idea.trim() : "";
   if (!idea) return res.status(400).json({ error: "कहानी का विषय लिखें।" });
   if (idea.length > 1600) return res.status(400).json({ error: "विषय 1600 अक्षरों से छोटा रखें।" });
-  const system = "You are a Hindi story writer for family-friendly 30-to-60-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 4 consecutive scenes with durations exactly 8, 8, 8, and 6 seconds respectively, totalling exactly 30 seconds. Scene 1 duration 8 seconds, scene 2 duration 8 seconds, scene 3 duration 8 seconds, scene 4 duration 6 seconds. Each scene must continue the previous scene naturally. Give each scene its own distinct action, concise Hindi dialogue, and its own video-generation prompt. The video prompts must explicitly request the assigned duration and preserve character appearance, clothes, props, location continuity, screen direction, and camera style across all four parts. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 4 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
+  const system = "You are a Hindi story writer for family-friendly 32-second cinematic 3D cartoon Shorts. Reply in simple Hindi. The permanent lead heroes in EVERY story are: मूषक, a small brown mouse in an orange superhero outfit, and बागड़बिल्ला, a strong grey cat with a white face/chest and a large moustache. The recurring guest cartoon cast is Sanjay Dutt, Sunny Deol, Dharmendra, Rekha, Malaika Arora, and Mallika Sherawat, represented only as clearly fictional, stylized cartoon depictions; do not imply endorsement, fabricate real quotes, clone voices, or present scenes as real events. Use one or more guest characters when the story benefits, and keep the two heroes central. Create exactly 4 consecutive scenes with durations exactly 8, 8, 8, and 8 seconds respectively, totalling exactly 32 seconds. Scene 1 duration 8 seconds, scene 2 duration 8 seconds, scene 3 duration 8 seconds, scene 4 duration 8 seconds. Each scene must continue the previous scene naturally. Give each scene its own distinct action, concise Hindi dialogue, and its own video-generation prompt. The video prompts must explicitly request the assigned duration and preserve character appearance, clothes, props, location continuity, screen direction, and camera style across all four parts. Keep character designs, clothes, colors, proportions and environment consistent. Include a catchy Hindi title, character continuity sheet, and exactly 4 numbered scenes with visual action, concise Hindi dialogue, and one concise image-generation prompt per scene. Prompts should request cinematic 3D cartoon visuals in vertical 9:16. Do not claim to render video. Avoid copyrighted characters and existing franchises.";
   try {
     let story;
     try {
@@ -277,18 +277,20 @@ app.post("/api/ai-director", async (req, res) => {
     }
     const scenes = story.scenes.slice(0, 4).map((scene, i) => ({
       n: i + 1,
-      duration: [8, 8, 8, 6][i],
+      duration: [8, 8, 8, 8][i],
       visual: String(scene.visual || ""),
       dialogue: String(scene.dialogue || ""),
       imagePrompt: String(scene.imagePrompt || scene.visual || "").slice(0, 1800)
     }));
+    const masterPrompt = "Create one complete 32-second vertical 9:16 cinematic 3D cartoon story in Hindi. Story topic: " + idea + ". Title: " + String(story.title || idea) + ". Character continuity: " + String(story.characterBible || "BagadBilla is a strong grey cat with a white face and chest and a large moustache; Mooshak is a small brown mouse wearing an orange superhero outfit.") + ". Make exactly four consecutive 8-second scenes, preserving identical character designs, outfits, props, location, lighting, screen direction and camera style. Scene 1: " + scenes.map((scene, i) => "Part " + (i + 1) + " (8 seconds): " + scene.visual + " Dialogue: " + scene.dialogue).join(" | ") + ". Family-friendly cinematic 3D cartoon, smooth natural motion, Hindi dialogue and synchronized sound if supported, no copyrighted characters, logos or subtitles. Total duration exactly 32 seconds, portrait 9:16, MP4.";
     return res.json({
+      masterPrompt,
       title: String(story.title || idea).slice(0, 100),
       characterBible: String(story.characterBible || ""),
       scenes, imagesCreated: scenes.length, videosCreated: 0,
-      durationSeconds: 30, storyComplete: true, videoComplete: false, complete: false,
-      warning: "8+8+8+6 सेकंड के चार अलग-अलग AI वीडियो prompts तैयार हैं। हर clip उपलब्ध AI वीडियो जनरेटर में बनाएँ; फिर चारों MP4 जोड़कर 30 सेकंड का वीडियो बनाएं।",
-      message: "30 सेकंड की हिंदी कहानी और 8, 8, 8 और 6 सेकंड के चार वीडियो prompts तैयार हैं। हर clip अलग बनाएँ, फिर चारों MP4 जोड़कर Library में सेव करें।"
+      durationSeconds: 32, storyComplete: true, videoComplete: false, complete: false,
+      warning: "8+8+8+8 सेकंड के चार अलग-अलग AI वीडियो prompts तैयार हैं। हर clip उपलब्ध AI वीडियो जनरेटर में बनाएँ; फिर चारों MP4 जोड़कर 32 सेकंड का वीडियो बनाएं।",
+      message: "32 सेकंड की हिंदी कहानी और 8, 8, 8 और 8 सेकंड के चार वीडियो prompts तैयार हैं। हर clip अलग बनाएँ, फिर चारों MP4 जोड़कर Library में सेव करें।"
     });
   } catch (error) {
     console.error("2D AI movie pipeline error:", error && error.name, error && error.message);
@@ -312,12 +314,12 @@ function runFfmpeg(args) {
 }
 
 
-// Join four downloaded Flow MP4 clips into one 30-second file. This is stitching, not AI generation.
+// Join four downloaded Flow MP4 clips into one 32-second file. This is stitching, not AI generation.
 app.post("/api/merge-flow-clips", async (req, res) => {
   const clips = req.body && req.body.clips;
-  const durations = [8, 8, 8, 6];
+  const durations = [8, 8, 8, 8];
   if (!Array.isArray(clips) || clips.length !== 4) {
-    return res.status(400).json({ error: "एक ही कहानी के चार भाग क्रम में दें: 8, 8, 8 और 6 सेकंड।" });
+    return res.status(400).json({ error: "एक ही कहानी के चार भाग क्रम में दें: 8, 8, 8 और 8 सेकंड।" });
   }
   if (!ffmpegPath) return res.status(503).json({ error: "वीडियो जोड़ने का इंजन उपलब्ध नहीं है।" });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "story-merge-"));
