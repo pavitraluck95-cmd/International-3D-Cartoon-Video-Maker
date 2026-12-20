@@ -548,7 +548,7 @@ async function createStoryParts() {
         <p style={{fontSize:12,color:"#cbd5e1"}}>वीडियो चुनते समय क्रम रखें: 1st, 2nd, 3rd, 4th। ऐप उन्हें जोड़कर एक MP4 Library में सेव करेगा।</p>
       </section>}
       <p className="editor-status" style={{marginTop:14}}>{status}</p>
-    </section>>
+    </section> :
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
