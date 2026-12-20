@@ -84,11 +84,11 @@ async function importPendingGvidVideo() {
     if (!response.ok) {
       let detail = {};
       try { detail = await response.json(); } catch (_) {}
-      throw new Error(detail.error || "चार Flow क्लिप जोड़कर 30 सेकंड की MP4 नहीं बन पाई।");
+      throw new Error(detail.error || "चार Flow क्लिप जोड़कर 32 सेकंड की MP4 नहीं बन पाई।");
     }
     const finalBlob = await response.blob();
     if (!finalBlob.type.includes("video") || finalBlob.size < 12000) throw new Error("जुड़ी हुई 30 सेकंड की MP4 सही नहीं मिली।");
-    await saveVideoToLibrary(finalBlob, "international-cartoon-story-30s-" + Date.now() + ".mp4", 30);
+    await saveVideoToLibrary(finalBlob, "international-cartoon-story-32s-" + Date.now() + ".mp4", 30);
     imported.push("30-second-final-video.mp4");
   }
   // Keep the native queue intact unless the final 30-second MP4 was saved.
@@ -249,6 +249,7 @@ function App() {
   const [clipNovaPrompt, setClipNovaPrompt] = useState("");
   const [providerPrompt, setProviderPrompt] = useState(() => isOneClick ? buildGvidPrompt() : "");
   const [scenePrompts, setScenePrompts] = useState([]);
+  const [masterPrompt, setMasterPrompt] = useState("");
   const [currentFlowPart, setCurrentFlowPart] = useState(-1);
 
   useEffect(() => {
@@ -294,7 +295,7 @@ function App() {
         if (filenames && filenames.length) {
           window.__flowAutoQueueActive = false;
           await refreshSavedVideos();
-          setStatus("🎉 चारों Flow क्लिप जुड़कर 30 सेकंड की वीडियो ऐप की निजी Library में सेव हो गई: " + filenames.join(", "));
+          setStatus("🎉 चारों Flow क्लिप जुड़कर 32 सेकंड की वीडियो ऐप की निजी Library में सेव हो गई: " + filenames.join(", "));
         }
       } catch (error) {
         setStatus("Google Flow वीडियो Library में नहीं आ पाई: " + error.message);
@@ -390,7 +391,7 @@ function App() {
   function openNextFlowPart() {
     if (currentFlowPart < 0) return openGvid(0);
     if (currentFlowPart >= 3) {
-      setStatus("चारों भाग पूरे हैं। चारों MP4 डाउनलोड होने पर ऐप उन्हें जोड़कर 30 सेकंड की एक वीडियो बनाएगा।");
+      setStatus("चारों भाग पूरे हैं। चारों MP4 डाउनलोड होने पर ऐप उन्हें जोड़कर 32 सेकंड की एक वीडियो बनाएगा।");
       return;
     }
     return openGvid(currentFlowPart + 1);
@@ -430,20 +431,20 @@ function App() {
 async function createStoryParts() {
     if (busy) return;
     window.__flowScenePrompts = [];
-    setBusy(true); setScenePrompts([]); setStoryInfo(null);
+    setBusy(true); setScenePrompts([]); setMasterPrompt(""); setStoryInfo(null);
     setStatus("ChatGPT एक पूरी कहानी को चार लगातार भागों में बाँट रहा है…");
     try {
       const response = await fetch("https://international-3d-cartoon-video-maker.onrender.com/api/ai-director", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({idea:(idea || "मूषक और बागड़बिल्ला का रोमांच").trim()}) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "कहानी तैयार नहीं हुई।");
       if (!Array.isArray(data.scenes) || data.scenes.length !== 4) throw new Error("चार भागों की पूरी कहानी नहीं मिली।");
-      const durations=[8,8,8,6];
+      const durations=[8,8,8,8];
       const parts=data.scenes.map((s,i)=>({n:i+1,duration:durations[i],visual:String(s.visual||""),dialogue:String(s.dialogue||""),imagePrompt:String(s.imagePrompt||s.visual||"")+" ONE CONTINUOUS STORY — part "+(i+1)+" of 4. Exact clip duration "+durations[i]+" seconds. Continue directly from the previous part, preserving identical characters, faces, outfits, colors, props, location, lighting and camera direction. End with action leading into the next part. Vertical 9:16 cinematic 3D cartoon, smooth family-friendly motion, Hindi dialogue."}));
       // Stable queue: the one-time download listener must reuse this exact story.
       window.__flowScenePrompts = parts;
-      setScenePrompts(parts); setStoryInfo({title:data.title||idea,characterBible:data.characterBible||""});
+      setScenePrompts(parts); setMasterPrompt(String(data.masterPrompt || ("Create one complete 32-second vertical 9:16 cinematic 3D cartoon story in Hindi. Story: "+(data.title||idea)+". Characters and visual continuity: "+(data.characterBible||"BagadBilla: strong grey cat with white face and chest and large moustache; Mooshak: small brown mouse in orange superhero outfit.")+". The following four 8-second prompts are consecutive parts of this single story: "+parts.map(p=>p.imagePrompt).join(" ")+". Total duration exactly 32 seconds."))); setStoryInfo({title:data.title||idea,characterBible:data.characterBible||""});
       setCurrentFlowPart(-1);
-      setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 8 + 8 + 8 + 6 = 30 सेकंड।");
+      setStatus("एक ही कहानी के चार लगातार भाग तैयार हैं: 8 + 8 + 8 + 8 = 32 सेकंड।");
       return parts;
     } catch(e) { setStatus("कहानी तैयार नहीं हुई: "+(e.message||"त्रुटि")); return null; }
     finally { setBusy(false); }
@@ -490,7 +491,7 @@ async function createStoryParts() {
 
   async function mergeFlowClips(event) {
     const files=Array.from(event.target.files||[]);
-    if(files.length!==4){setStatus("एक ही कहानी के चार भाग क्रम में चुनें: 8, 8, 8 और 6 सेकंड।");return;}
+    if(files.length!==4){setStatus("एक ही कहानी के चार भाग क्रम में चुनें: 8, 8, 8 और 8 सेकंड।");return;}
     if(files.some(f=>!f.name.toLowerCase().endsWith(".mp4"))){setStatus("सभी फाइलें MP4 होनी चाहिए।");return;}
     if(files.reduce((n,f)=>n+f.size,0)>44*1024*1024){setStatus("सभी क्लिप कुल 44 MB से बड़ी हैं। छोटी MP4 क्लिप चुनें।");return;}
     setBusy(true);setStatus("क्लिप जोड़कर पूरी 30 सेकंड की MP4 बनाई जा रही है…");
@@ -530,12 +531,12 @@ async function createStoryParts() {
     {isOneClick ? <section style={{ padding: "28px 16px", textAlign: "center", maxWidth: 650, margin: "4vh auto" }}>
       <div style={{ fontSize: 46 }}>🎬</div>
       <h2>Google Flow — 4 Prompt Video Maker</h2>
-      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>एक कहानी को चार लगातार हिस्सों में बाँटें: 8 + 8 + 8 + 6 सेकंड। हर Prompt अलग बॉक्स में होगा।</p>
+      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>एक कहानी को चार लगातार हिस्सों में बाँटें: 8 + 8 + 8 + 8 सेकंड। हर Prompt अलग बॉक्स में होगा।</p>
       <label htmlFor="flow-story-topic" style={{display:"block",textAlign:"left",margin:"12px 0 6px"}}>अपनी कहानी का विषय</label>
       <textarea id="flow-story-topic" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="बागड़बिल्ला और मूषक की कहानी…" style={{width:"100%",minHeight:76,padding:12,borderRadius:10}}/>
-      <button onClick={createStoryParts} disabled={busy} style={{ padding: "15px 18px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#15803d", color:"#fff",marginTop:10 }}>✍️ चारों Prompt तैयार करें</button>
+      <button onClick={createStoryParts} disabled={busy} style={{ padding: "15px 18px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#15803d", color:"#fff",marginTop:10 }}>✍️ मुख्य Prompt और चारों हिस्से तैयार करें</button>
       {scenePrompts.length === 4 && <section style={{marginTop:16,textAlign:"left",padding:12,border:"1px solid #64748b",borderRadius:12}}>
-        <h3>चार अलग Prompt बॉक्स</h3>
+        <h3>पहले पूरी कहानी का मुख्य Prompt</h3><textarea readOnly value={masterPrompt} aria-label="पूरी 32 सेकंड की वीडियो का मुख्य Prompt" style={{width:"100%",minHeight:180,padding:10,borderRadius:8}}/><button onClick={()=>navigator.clipboard?.writeText(masterPrompt)} style={{width:"100%",padding:12,marginTop:8}}>📋 मुख्य Prompt कॉपी करें</button><h3 style={{marginTop:18}}>अब उसी कहानी के चार अलग-अलग 8 सेकंड Prompt</h3>
         {scenePrompts.map(part => <div key={part.n} style={{padding:"12px 0",borderTop:"1px solid #475569"}}>
           <strong>{part.n}{part.n===1?"st":part.n===2?"nd":part.n===3?"rd":"th"} Prompt — {part.duration} सेकंड</strong>
           <textarea readOnly value={part.imagePrompt} aria-label={part.n+"वाँ वीडियो Prompt"} style={{width:"100%",minHeight:145,marginTop:8,padding:10,borderRadius:8,textAlign:"left",fontSize:13}}/>
