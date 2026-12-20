@@ -527,14 +527,27 @@ async function createStoryParts() {
   }
 
   return <div className="editor-app">
-    {isOneClick ? <section style={{ padding: "32px 20px", textAlign: "center", maxWidth: 560, margin: "8vh auto" }}>
-      <div style={{ fontSize: 48 }}>🎬</div>
-      <h2>Google Flow — Prompt Generation</h2>
-      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>पहले ऐप में अपनी कहानी का Prompt बनाएं। Prompt नीचे दिखाई देगा; फिर Google Flow खोलें।</p>
-      <button onClick={prepareGvidPrompt} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#15803d", color:"#fff" }}>✍️ मेरा वीडियो Prompt बनाएं</button>
-      {providerPrompt && <><textarea readOnly value={providerPrompt} aria-label="तैयार वीडियो Prompt" style={{width:"100%",minHeight:220,marginTop:14,padding:12,borderRadius:10,textAlign:"left",fontSize:14}}/><button onClick={()=>navigator.clipboard?.writeText(providerPrompt)} style={{padding:12,width:"100%",marginTop:8}}>📋 Prompt कॉपी करें</button><button onClick={openFlowPromptPage} disabled={busy} style={{ padding: "16px 22px", borderRadius: 12, fontWeight: 800, width:"100%", marginTop:10, background:"#2563eb", color:"#fff" }}>🌐 30 सेकंड की वीडियो बनाना शुरू करें</button></>}
-      <p style={{fontSize:13,color:"#cbd5e1",marginTop:14}}>Prompt ऐप में ही तैयार होता है। Flow का पेज नेटवर्क से न खुले तो पहले इंटरनेट/DNS कनेक्शन ठीक करना होगा।</p>
-    </section> : <>
+    {isOneClick ? <section style={{ padding: "28px 16px", textAlign: "center", maxWidth: 650, margin: "4vh auto" }}>
+      <div style={{ fontSize: 46 }}>🎬</div>
+      <h2>Google Flow — 4 Prompt Video Maker</h2>
+      <p style={{ color: "#ffe1a0", lineHeight: 1.7 }}>एक कहानी को चार लगातार हिस्सों में बाँटें: 8 + 8 + 8 + 6 सेकंड। हर Prompt अलग बॉक्स में होगा।</p>
+      <label htmlFor="flow-story-topic" style={{display:"block",textAlign:"left",margin:"12px 0 6px"}}>अपनी कहानी का विषय</label>
+      <textarea id="flow-story-topic" value={idea} onChange={event=>setIdea(event.target.value)} placeholder="बागड़बिल्ला और मूषक की कहानी…" style={{width:"100%",minHeight:76,padding:12,borderRadius:10}}/>
+      <button onClick={createStoryParts} disabled={busy} style={{ padding: "15px 18px", borderRadius: 12, fontWeight: 800, width:"100%", background:"#15803d", color:"#fff",marginTop:10 }}>✍️ चारों Prompt तैयार करें</button>
+      {scenePrompts.length === 4 && <section style={{marginTop:16,textAlign:"left",padding:12,border:"1px solid #64748b",borderRadius:12}}>
+        <h3>चार अलग Prompt बॉक्स</h3>
+        {scenePrompts.map(part => <div key={part.n} style={{padding:"12px 0",borderTop:"1px solid #475569"}}>
+          <strong>{part.n}{part.n===1?"st":part.n===2?"nd":part.n===3?"rd":"th"} Prompt — {part.duration} सेकंड</strong>
+          <textarea readOnly value={part.imagePrompt} aria-label={part.n+"वाँ वीडियो Prompt"} style={{width:"100%",minHeight:145,marginTop:8,padding:10,borderRadius:8,textAlign:"left",fontSize:13}}/>
+          <button onClick={()=>openGvid(part.n-1)} disabled={busy} style={{width:"100%",padding:12,marginTop:8,background:"#2563eb",color:"#fff",border:0,borderRadius:9,fontWeight:700}}>🌐 Google Flow में {part.n}वाँ Prompt खोलें</button>
+        </div>)}
+        <p style={{fontSize:13,color:"#cbd5e1"}}>हर हिस्से के लिए Flow में Generate दबाएँ और MP4 डाउनलोड करें। सभी चार वीडियो इसी क्रम में चुनें।</p>
+        <label htmlFor="flow-four-mp4" style={{display:"block",fontWeight:700,margin:"12px 0 8px"}}>चारों डाउनलोड की गई MP4 वीडियो अपलोड करें</label>
+        <input id="flow-four-mp4" type="file" accept="video/mp4,.mp4" multiple onChange={mergeFlowClips} style={{width:"100%",padding:10,background:"#1e293b",borderRadius:8}}/>
+        <p style={{fontSize:12,color:"#cbd5e1"}}>वीडियो चुनते समय क्रम रखें: 1st, 2nd, 3rd, 4th। ऐप उन्हें जोड़कर एक MP4 Library में सेव करेगा।</p>
+      </section>}
+      <p className="editor-status" style={{marginTop:14}}>{status}</p>
+    </section>>
       <header className="editor-header">
         <a href="/" className="back-link">← मुख्य ऐप</a>
         <div><strong>🎭 AI कार्टून वीडियो स्टूडियो</strong><small>कहानी → AI वीडियो → ऐप की Library</small></div>
